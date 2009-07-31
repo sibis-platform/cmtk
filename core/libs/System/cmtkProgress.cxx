@@ -45,11 +45,13 @@ cmtk
 
 Progress* Progress::ProgressInstance = 0;
 unsigned int Progress::TotalSteps = 0;
+std::string Progress::m_CurrentTaskName( "" );
 
 void
-Progress::SetTotalSteps( const unsigned int totalSteps )
+Progress::SetTotalSteps( const unsigned int totalSteps, const std::string& currentTaskName )
 {
-  TotalSteps = totalSteps;
+  Self::m_CurrentTaskName = currentTaskName;
+  Self::TotalSteps = totalSteps;
   if ( ProgressInstance )
     ProgressInstance->SetTotalStepsVirtual( totalSteps );
 }
@@ -68,26 +70,6 @@ Progress::Done()
 {
   if ( ProgressInstance )
     ProgressInstance->DoneVirtual();
-}
-
-ProgressResult
-ConsoleProgress::SetProgressVirtual( const unsigned int progress )
-{
-#ifdef CMTK_USE_OPENMP
-  if ( omp_get_thread_num() == 0 )
-    {
-    StdErr.printf( "%d %%\r", static_cast<int>( (100.0 * progress * omp_get_num_threads()) / this->TotalSteps ) );
-    }
-#else
-  StdErr.printf( "%d %%\r", static_cast<int>( 100.0 * progress / this->TotalSteps ) );
-#endif
-  return PROGRESS_OK;
-}
-
-void
-ConsoleProgress::DoneVirtual()
-{
-  StdErr << "done.\n";
 }
 
 } // namespace cmtk
