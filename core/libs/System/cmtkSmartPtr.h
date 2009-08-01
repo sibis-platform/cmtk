@@ -82,7 +82,7 @@ public:
   typedef T* PointerType;
 
   /// Null object.
-  static SmartPointer<T> Null;
+  static Self Null;
   
   /// Get current reference counter value: use with caution!
   unsigned int GetReferenceCount() const { return ReferenceCount->Get(); }
@@ -100,7 +100,7 @@ public:
   /** Construct from other smart pointer reference.
    * Increment reference counter in the process.
    */
-  SmartPointer( const SmartPointer<T>& ptr ) 
+  SmartPointer( const Self& ptr ) 
   {
     if ( &ptr ) 
       {
@@ -193,30 +193,30 @@ public:
   /** Assignment operator.
    * Implemented using Swap() operator.
    */
-  SmartPointer<T>& operator= ( const SmartPointer<T>& other ) 
+  Self& operator= ( const Self& other ) 
   {
-    SmartPointer<T> temp( other );
+    Self temp( other );
     this->Swap( temp );
     return *this;
   }
 
   /** Equality operator using pointer.
    */
-  bool operator== ( const SmartPointer<T>& other ) const 
+  bool operator== ( const Self& other ) const 
   {
     return (this->Object == other.Object);
   }
   
   /** Inequality operator.
    */
-  bool operator!= ( const SmartPointer<T>& other ) const 
+  bool operator!= ( const Self& other ) const 
   {
     return (this->Object != other.Object);
   }
   
   /** "Smaller than" operator (necessay for storing objects in std::map).
    */
-  bool operator< ( const SmartPointer<T>& other ) const 
+  bool operator< ( const Self& other ) const 
   {
     return ( this->Object < other.Object );
   }
@@ -240,7 +240,7 @@ private:
    * This function is used for reference-safe assignment (i.e., replacing) of
    * smart pointer objects.
    */
-  void Swap( SmartPointer<T>& other ) 
+  void Swap( Self& other ) 
   {
     this->SwapPrimitive( ReferenceCount, other.ReferenceCount );
     this->SwapPrimitive( Object, other.Object );
@@ -256,6 +256,9 @@ private:
 
   /// Make all template instances friends for easy type casting.
   template<class T2> friend class SmartPointer;
+
+  /// Make all template instances of const smart pointers friends for easy type casting.
+  template<class T2> friend class SmartPointerConst;
 };
 
 template<typename T> SmartPointer<T> SmartPointer<T>::Null;
