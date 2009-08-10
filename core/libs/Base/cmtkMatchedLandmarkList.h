@@ -40,10 +40,6 @@
 
 #include <list>
 
-#ifdef CMTK_HAVE_VTK
-#  include <vtkPoints.h>
-#endif
-
 namespace
 cmtk
 {
@@ -81,17 +77,6 @@ public:
   /// Find landmark by name and return constant pointer.
   const SmartPointer<MatchedLandmark> FindByName( const char* name ) const;
   
-#ifdef CMTK_HAVE_VTK
-  /// Get landmarks source locations as vtkPoints list.
-  vtkPoints* GetVtkPointsSource() const;
-
-  /// Get landmarks source locations as vtkPoints list.
-  vtkPoints* GetVtkPointsTarget() const;
-
-  /** Get matched landmarks as two vtkPoints lists.
-   */
-  void GetMatchedVtkPoints( vtkPoints*& sourcePoints, vtkPoints*& targetPoints ) const;
-#endif
 };
 
 //@}
