@@ -1,0 +1,29 @@
+
+The Computational Morphometry Toolkit
+==========================================================================
+
+Release Notes -- CMTK 1.1.1
+===============================
+
+This is a minor bugfix and feature release for the 1.1 series of CMTK.
+
+For more information, see the CHANGELOG file.
+
+CMTK has been built and tested on the following platforms:
+
+- Linux 32bit (Fedora 9), gcc 4.3.0
+- Linux 64bit (Fedora 9), gcc 4.3.0
+- Linux 32bit (Fedora 11), gcc 4.4.0
+- Linux 64bit (Fedora 11), gcc 4.4.0
+- Cygwin, gcc 4.3.2 beta2
+- Windows XP, VisualStudio 9 (2008 Express Edition)
+- MacOS X, PowerPC, gcc 4.0.1
+
+
+==========================================================================
+
+This software is available from
+
+  http://www.nitrc.org/projects/cmtk/
+
+==========================================================================
