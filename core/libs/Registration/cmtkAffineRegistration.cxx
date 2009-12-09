@@ -123,11 +123,7 @@ AffineRegistration::InitRegistration ()
 
   if ( this->m_UseOriginalData ) 
     {
-    Functional::SmartPtr newFunctional; 
-    if ( this->m_NewMetricImplementation )
-      newFunctional = Functional::SmartPtr( ImagePairAffineRegistrationFunctional::Create( this->m_Metric, this->m_ReferenceVolume, this->m_FloatingVolume, this->m_NewMetricInterpolation, affineXform ) );
-    else
-      newFunctional = Functional::SmartPtr( VoxelMatchingAffineFunctional::Create( this->m_Metric, this->m_ReferenceVolume, this->m_FloatingVolume, affineXform ) );
+    Functional::SmartPtr newFunctional( VoxelMatchingAffineFunctional::Create( this->m_Metric, this->m_ReferenceVolume, this->m_FloatingVolume, affineXform ) );
     FunctionalStack.push( newFunctional );
     }
   
@@ -144,11 +140,7 @@ AffineRegistration::InitRegistration ()
     UniformVolume::SmartPtr nextRef( new UniformVolume( *currRef, currSampling ) );
     UniformVolume::SmartPtr nextFlt( new UniformVolume( *currFlt, currSampling ) );
     
-    Functional::SmartPtr newFunctional;
-    if ( this->m_NewMetricImplementation )
-      newFunctional = Functional::SmartPtr( ImagePairAffineRegistrationFunctional::Create( this->m_Metric, nextRef, nextFlt, this->m_NewMetricInterpolation, affineXform ) );
-    else
-      newFunctional = Functional::SmartPtr( VoxelMatchingAffineFunctional::Create( this->m_Metric, nextRef, nextFlt, affineXform ) );
+    Functional::SmartPtr newFunctional( VoxelMatchingAffineFunctional::Create( this->m_Metric, nextRef, nextFlt, affineXform ) );
     FunctionalStack.push( newFunctional );
     
     currRef = nextRef;
