@@ -70,29 +70,4 @@ VolumeFromFile::Read( const char *path )
   return volume;
 }
 
-UniformVolume* 
-VolumeFromFile::ReadDICOM( const char *path )
-{
-  ImageInfo imageInfo;
-  StudyInfo studyInfo;
-  DICOM dicomIO;
-
-  dicomIO.Read( path, imageInfo, studyInfo, 0 );
-
-  Types::Coordinate size[3] = {
-    (imageInfo.dims[0]-1) * imageInfo.calibrationx,
-    (imageInfo.dims[1]-1) * imageInfo.calibrationy,
-    (imageInfo.dims[2]-1) * imageInfo.slicedistance
-  };
-
-  ScalarDataType dtype = SelectDataTypeInteger( imageInfo.bytesperpixel, imageInfo.signbit );
-
-  TypedArray::SmartPtr dataArray
-    ( TypedArray::Create( dtype, dicomIO.GetReleaseDataPtr(), imageInfo.dims[0]*imageInfo.dims[1]*imageInfo.dims[2], true /*freeArray*/, imageInfo.Padding, &imageInfo.PaddingValue ) );
-		       
-  UniformVolume *volume = new UniformVolume( imageInfo.dims, size, dataArray );
-
-  return volume;
-}
-
 } // namespace cmtk
