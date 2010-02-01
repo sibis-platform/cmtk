@@ -1,0 +1,13 @@
+! TYPEDSTREAM 1.1
+
+registration {
+	reference_study "pat002_mr_T2.hdr"
+	floating_study "pat002_ct.hdr"
+	affine_xform {
+		xlate 7.150003052 17.98999634 21.5 
+		rotate 0.05060609803 0.1497140378 1.234924912 
+		scale 1 1 1 
+		shear -0 -0 -1.084202172e-19 
+		center 78.24999847 84.21000061 48.5 
+	}
+}
