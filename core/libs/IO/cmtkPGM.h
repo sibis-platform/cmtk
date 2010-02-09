@@ -52,7 +52,7 @@ class PGM
 public:
   /** Read image from PGM file directly.
    */
-  static ScalarImage* ReadPGM( const char* );
+  static ScalarImage* Read( const char* );
 
   /** Write scalar image to PGM file.
    */
