@@ -21,18 +21,17 @@
 //  with the Computational Morphometry Toolkit.  If not, see
 //  <http://www.gnu.org/licenses/>.
 //
-//  $Revision: 1226 $
+//  $Revision$
 //
-//  $LastChangedDate: 2010-02-08 11:28:13 -0800 (Mon, 08 Feb 2010) $
+//  $LastChangedDate$
 //
-//  $LastChangedBy: torstenrohlfing $
+//  $LastChangedBy$
 //
 */
 
 #include <cstring>
 
 #include "cmtkReadPGMTests.txx"
-#include "cmtkSQLiteTests.txx"
 
 /** Set up table of test names and function pointers */
 typedef int (*testFuncPtr)();
@@ -47,8 +46,6 @@ struct __testNameAndFunctionPointer
 const testNameAndFunctionPointer testTable[] =
 {
   { "ReadPGM",               &testReadPGM },
-  { "SQLiteCreate",          &testSQLiteCreate },
-  { "SQLiteOpen",            &testSQLiteOpen },
   { NULL, NULL }
 };
 
