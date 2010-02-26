@@ -34,6 +34,7 @@
 
 #include <cmtkconfig.h>
 
+#include <cmtkLookup.h>
 #include <cmtkTypedArray.h>
 #include <cmtkHistogram.h>
 
@@ -58,7 +59,7 @@ public:
   HistogramMatchingLookup( const TypedArray& variableArray, const TypedArray& fixedArray, const size_t numberOfHistogramBins );
 
   /// Map a single value from the variable array to its new value.
-  Types::DataItem MapSingleValue( const Types::DataItem variableArrayValue ) const;
+  Types::DataItem MapSingleValue( const Types::DataItem valueIn ) const;
 
 private:
   /// Fixed array histogram.
