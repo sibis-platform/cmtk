@@ -59,7 +59,7 @@ public:
   HistogramMatchingLookup( const TypedArray& variableArray, const TypedArray& fixedArray, const size_t numberOfHistogramBins );
 
   /// Map a single value from the variable array to its new value.
-  Types::DataItem MapSingleValue( const Types::DataItem valueIn ) const;
+  virtual Types::DataItem MapSingleValue( const Types::DataItem valueIn ) const;
 
 private:
   /// Fixed array histogram.
