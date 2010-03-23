@@ -55,7 +55,7 @@ public:
   /// Destructor: close database.
   virtual ~SQLite();
 
-private:
+protected:
   /// Database object.
   sqlite3 *m_DB;
 };
