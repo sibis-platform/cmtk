@@ -35,3 +35,29 @@ cmtk::ImageXformDB
   : cmtk::SQLite( dbPath, readOnly )
 {
 }
+
+void
+cmtk::ImageXformDB
+::InitNew() 
+{
+}
+
+cmtk::ImageXformDB::PrimaryKeyType
+cmtk::ImageXformDB
+::AddImage( const std::string& imagePath )
+{
+  return -1;
+}
+
+void
+cmtk::ImageXformDB
+::AddImageToSpace( const cmtk::ImageXformDB::PrimaryKeyType spaceKey, const cmtk::ImageXformDB::PrimaryKeyType imageKey )
+{
+}
+
+cmtk::ImageXformDB::PrimaryKeyType 
+cmtk::ImageXformDB
+::FindImageSpace( const cmtk::ImageXformDB::PrimaryKeyType& imageKey )
+{
+  return -1;
+}
