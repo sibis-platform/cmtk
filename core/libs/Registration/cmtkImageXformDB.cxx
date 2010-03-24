@@ -40,6 +40,9 @@ void
 cmtk::ImageXformDB
 ::InitNew() 
 {
+  this->ExecNoReturn( "create table images(id int, path text)" );
+  this->ExecNoReturn( "create table spaces(id int, path text)" );
+  this->ExecNoReturn( "create table xforms(id int, path text)" );
 }
 
 cmtk::ImageXformDB::PrimaryKeyType
