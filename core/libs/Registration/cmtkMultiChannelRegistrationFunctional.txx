@@ -42,80 +42,13 @@ cmtk
 /** \addtogroup Registration */
 //@{
 
-template<class TDataType,class TInterpolator>
+template<class TInterpolator>
 void
-MultiChannelRegistrationFunctional<TDataType,TInterpolator>
-::ClearAllChannels()
-{
-  this->m_ReferenceChannels.resize( 0 );
-  this->m_FloatingChannels.resize( 0 );
-}
-
-template<class TDataType,class TInterpolator>
-void
-MultiChannelRegistrationFunctional<TDataType,TInterpolator>
-::AddReferenceChannel( UniformVolume::SmartPtr& channel )
-{
-  if ( this->m_ReferenceChannels.size() )
-    {
-    this->VerifyImageSize( this->m_ReferenceChannels[0], channel );
-    }
-  else
-    {
-    memcpy( this->m_ReferenceDims, channel->GetDims(), sizeof(this->m_ReferenceDims) );
-    memcpy( this->m_ReferenceSize, channel->Size, sizeof(this->m_ReferenceSize) );
-    channel->GetCropRegion( this->m_ReferenceCropFrom, this->m_ReferenceCropTo );
-    }
-  this->m_ReferenceChannels.push_back( channel );
-  this->m_NumberOfChannels = this->m_ReferenceChannels.size() + this->m_FloatingChannels.size();
-
-  if ( this->m_ReferenceChannels.size() == 1 )
-    {
-    this->NewReferenceChannelGeometry();
-    }
-}
-
-template<class TDataType,class TInterpolator>
-void
-MultiChannelRegistrationFunctional<TDataType,TInterpolator>
+MultiChannelRegistrationFunctional<TInterpolator>
 ::AddFloatingChannel( UniformVolume::SmartPtr& channel )
 {
-  if ( this->m_FloatingChannels.size() )
-    {
-    this->VerifyImageSize( this->m_FloatingChannels[0], channel );
-    }
-  else
-    {
-    memcpy( this->m_FloatingDims, channel->GetDims(), sizeof(this->m_FloatingDims) );
-    memcpy( this->m_FloatingSize, channel->Size, sizeof(this->m_FloatingSize) );
-    channel->GetCropRegion( this->m_FloatingCropFrom, this->m_FloatingCropTo );
-    for ( int dim = 0; dim < 3; ++dim ) 
-      {
-      this->m_FloatingInverseDelta[dim] = 1.0 / channel->m_Delta[dim];
-      }
-    }
-  this->m_FloatingChannels.push_back( channel );
+  this->Superclass::AddFloatingChannel( channel );
   this->m_FloatingInterpolators.push_back( typename TInterpolator::SmartPtr( new TInterpolator( channel ) ) );
-
-  this->m_NumberOfChannels = this->m_ReferenceChannels.size() + this->m_FloatingChannels.size();
-}
-
-template<class TDataType,class TInterpolator>
-void
-MultiChannelRegistrationFunctional<TDataType,TInterpolator>
-::VerifyImageSize( const UniformVolume* imgA, const UniformVolume* imgB )
-{
-  for ( int dim  = 0; dim < 3; ++dim )
-    {
-    if ( imgA->GetDims(dim) != imgB->GetDims(dim) )
-      {
-      throw Exception( "MultiChannelRegistrationFunctional::VerifyImageSize(): Image dimension mismatch" );
-      }
-    if ( fabs( imgA->Size[dim] - imgB->Size[dim] ) > 1e-6 )
-      {
-      throw Exception( "MultiChannelRegistrationFunctional::VerifyImageSize(): Image size mismatch" );
-      }
-    }    
 }
 
 } // namespace cmtk
