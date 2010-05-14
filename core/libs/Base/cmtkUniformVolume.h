@@ -435,7 +435,7 @@ public:
    */
   Vector3D GetCenterCropRegion() const 
   {
-    return this->m_Offset + 0.5 * ( Vector3D( CropToReal ) + Vector3D( CropFromReal ) );
+    return 0.5 * ( Vector3D( CropToReal ) + Vector3D( CropFromReal ) );
   }
   
   //@}
