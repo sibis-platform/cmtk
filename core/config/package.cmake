@@ -1,6 +1,8 @@
 ##
 ##  Copyright 2009 Torsten Rohlfing
 ##
+##  Copyright 2010 SRI International
+##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
 ##  http://www.nitrc.org/projects/cmtk/
@@ -38,6 +40,7 @@ SET(CMAKE_BUILD_TYPE "Release")
 
 SET(CMTK_BUILD_NRRD "ON")
 SET(CMTK_BUILD_SMP "ON")
+SET(CMTK_BUILD_SQLITE "ON")
 SET(CMTK_BUILD_STACKTRACE "ON")
 SET(CMTK_BUILD_UNSTABLE "OFF")
 
