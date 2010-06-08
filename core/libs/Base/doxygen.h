@@ -32,6 +32,6 @@
 
 /** \defgroup Base
  *\title Base library
- * This library provides classes basic objects, such as volumes, transformations,
+ * This library provides classes for basic objects, such as volumes, transformations,
  * vectors, functionals, and meta information.
  */
