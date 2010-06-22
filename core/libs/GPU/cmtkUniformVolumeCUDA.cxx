@@ -33,11 +33,11 @@
 cmtk::UniformVolumeCUDA::
 UniformVolumeCUDA( const UniformVolume& volume )
 {
-  this->m_OnDevice = DeviceMemoryCUDA<OnDevice>::Create( 1 );
+  this->m_OnDevice = DeviceMemoryCUDA<UniformVolumeOnDeviceCUDA>::Create( 1 );
   this->m_OnDeviceData = DeviceMemoryCUDA<float>::Create( volume.GetNumberOfPixels() );
 
   // set volume parameters
-  Self::OnDevice onDevice;
+  UniformVolumeOnDeviceCUDA onDevice;
   for ( size_t i = 0; i < 3; ++i )
     {
     onDevice.m_Dims[i] = volume.m_Dims[i];
