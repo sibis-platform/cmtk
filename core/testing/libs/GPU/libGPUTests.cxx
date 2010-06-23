@@ -36,12 +36,14 @@
 #include <cmtkTestFunctionMap.h>
 
 #include "cmtkDeviceMemoryCUDATests.txx"
+#include "cmtkUniformVolumeCUDATests.txx"
 
 int
 main( const int argc, const char* argv[] )
 {
   cmtk::TestFunctionMap map;
   map.AddTest( "DeviceMemoryCUDA", &testDeviceMemoryCUDA );
+  map.AddTest( "UniformVolumeCUDA", &testUniformVolumeCUDA );
 
   // is test name given on command line?
   if ( argc < 2 )
