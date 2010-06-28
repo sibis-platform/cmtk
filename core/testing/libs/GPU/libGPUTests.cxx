@@ -35,6 +35,7 @@
 
 #include <cmtkTestFunctionMap.h>
 
+#include "cmtkDeviceHistogramTests.txx"
 #include "cmtkDeviceMemoryTests.txx"
 #include "cmtkDeviceUniformVolumeTests.txx"
 
@@ -42,6 +43,7 @@ int
 main( const int argc, const char* argv[] )
 {
   cmtk::TestFunctionMap map;
+  map.AddTest( "DeviceHistogramEntropy", &testDeviceHistogramEntropy );
   map.AddTest( "DeviceMemory", &testDeviceMemory );
   map.AddTest( "DeviceUniformVolume", &testDeviceUniformVolume );
 
