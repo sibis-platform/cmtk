@@ -31,6 +31,6 @@
 #include "cmtkDeviceUniformVolumeTexture.h"
 
 cmtk::DeviceUniformVolumeTexture::
-DeviceUniformVolumeTexture( const UniformVolume& volume, const size_t padDataToMultiple )
+DeviceUniformVolumeTexture( const UniformVolume& volume )
 {
 }
