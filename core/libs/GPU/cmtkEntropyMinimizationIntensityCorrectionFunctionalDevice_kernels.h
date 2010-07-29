@@ -28,8 +28,10 @@
 //
 */
 
-#ifndef __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_functions_included_
-#define __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_functions_included_
+#ifndef __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_kernels_included_
+#define __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_kernels_included_
+
+#include <cmtkconfig.h>
 
 /** \addtogroup GPU */
 //@{
@@ -40,4 +42,4 @@ void cmtkEntropyMinimizationIntensityCorrectionFunctionalDeviceUpdateOutputImage
 
 //@}
 
-#endif // #ifndef __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_functions_included_
+#endif // #ifndef __cmtkEntropyMinimizationIntensityCorrectionFunctionalDevice_kernels_included_
