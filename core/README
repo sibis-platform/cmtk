@@ -1,0 +1,40 @@
+
+The Computational Morphometry Toolkit
+==========================================================================
+
+Release Notes -- CMTK 1.4.1
+===========================
+
+This is a bug fix and minor feature release.
+
+This release adds GPU-accelerated versions of two more tools: image symmetry
+plane computation ("symplx_cuda") and simple two-phase levelset segmentation
+("levelset_cuda"). The previously released "mrbias_cuda" tool was broken and
+is also fixed with this release.
+
+The entire library has been refactored to use relative paths for header file
+inclusion, which should reduce the file system scan operations and thus
+improve build times.
+
+For a complete list of changes and fixes, see the CHANGELOG file.
+
+CMTK has been built and tested on the following platforms:
+
+- Linux 32bit (Fedora 13), gcc 4.4.4
+- Linux 64bit (Fedora 13), gcc 4.4.4
+- Linux, i386, Oracle/SunStudio C++ 5.11 (Express June 2010)
+- Cygwin, gcc 4.3.4
+- Windows XP, VisualStudio 9 (2008 Express Edition)
+- Windows XP, VisualStudio 10 (2010 Express Edition)
+- MacOS X, PowerPC, gcc 4.0.1
+- OpenSolaris, SunStudio 12.1, i386 (CC 5.10)
+- OpenSolaris, SunStudio 12.1, x86_64 (CC 5.10)
+- OpenSolaris, Oracle/SunStudio Express June 2010 (CC 5.11), x86_64
+
+==========================================================================
+
+This software is available from
+
+  http://www.nitrc.org/projects/cmtk/
+
+==========================================================================
