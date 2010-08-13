@@ -34,13 +34,11 @@
 
 #include "System/cmtkCommandLine.h"
 
-#include <QApplication>
-#include <QPlastiqueStyle>
+#include "cmtkFusionViewApplication.h"
 
 int
 main( int argc, char* argv[] )
 {
-  QApplication app( argc, argv );
-  app.setStyle( new QPlastiqueStyle );
+  cmtk::FusionViewApplication app( argc, argv );
   return app.exec();
 }
