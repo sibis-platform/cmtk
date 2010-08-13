@@ -31,6 +31,7 @@
 SET(CMTK_LIBRARIES "cmtkQt;cmtkPipeline;cmtkSegmentation;cmtkRegistration;cmtkIO;cmtkBase;cmtkNumerics;cmtkSystem")
 
 SUBDIRS(triplanar)
+SUBDIRS(fview)
 
 IF (BUILD_FUSION)
   SUBDIRS(fusion)
