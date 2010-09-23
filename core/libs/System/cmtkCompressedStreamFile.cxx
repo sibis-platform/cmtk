@@ -32,9 +32,6 @@
 
 #include "System/cmtkCompressedStream.h"
 
-#include "System/cmtkConsole.h"
-#include "System/cmtkMemory.h"
-
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
