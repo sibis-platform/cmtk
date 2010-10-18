@@ -104,7 +104,7 @@ public:
       size *= (this->m_RegionTo[i]-this->m_RegionFrom[i]);
     return size;
   }
-  
+
 private:
   /// Beginning index.
   typename Self::IndexType m_RegionFrom;
