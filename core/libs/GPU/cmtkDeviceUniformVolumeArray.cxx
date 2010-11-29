@@ -34,7 +34,7 @@
 
 cmtk::DeviceUniformVolumeArray::
 DeviceUniformVolumeArray( const UniformVolume& volume )
-  :  m_DeviceArrayPointer( DeviceArray::Create( volume.m_Dims ) )
+  : m_DeviceArrayPointer( DeviceArray::Create( volume.m_Dims ) )
 {
   const TypedArray::SmartPtr data = volume.GetData();
   if ( data )
