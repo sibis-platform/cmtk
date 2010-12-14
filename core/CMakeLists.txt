@@ -542,17 +542,15 @@ INSTALL(FILES ${CPACK_RESOURCE_FILE_LICENSE} ${CPACK_PACKAGE_DESCRIPTION_FILE} D
 
 IF(BUILD_APPS)
   CPACK_ADD_COMPONENT(applications
-    DISPLAY_NAME "Command Line Applications")
+    DISPLAY_NAME "Command Line Applications"
+    GROUP runtime)
 ENDIF(BUILD_APPS)
 
 IF(BUILD_GUI)
   CPACK_ADD_COMPONENT(gui
-    DISPLAY_NAME "Graphical User Interface Applications")
+    DISPLAY_NAME "Graphical User Interface Applications"
+    GROUP runtime)
 ENDIF(BUILD_GUI)
-
-CPACK_ADD_COMPONENT(runtime
-  DISPLAY_NAME "Runtime Components"
-  REQUIRED)
 
 CPACK_ADD_COMPONENT(libraries
   DISPLAY_NAME "Link Libraries"
@@ -572,6 +570,14 @@ ENDIF(BUILD_DOCUMENTATION)
 
 CPACK_ADD_COMPONENT_GROUP(development
   DISPLAY_NAME "Development Components")
+
+CPACK_ADD_COMPONENT_GROUP(runtime
+  DISPLAY_NAME "Runtime Components")
+
+IF(BUILD_SHARED_LIBS)
+  SET(CPACK_COMPONENT_APPLICATIONS_DEPENDS libraries)
+  SET(CPACK_COMPONENT_GUI_DEPENDS libraries)
+ENDIF(BUILD_SHARED_LIBS)
 
 #-----------------------------------------------------------------------------
 # Create the list of include directories needed for header files.
