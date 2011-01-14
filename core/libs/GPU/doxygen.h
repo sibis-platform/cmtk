@@ -30,7 +30,7 @@
 //
 */
 
-/** \defgroup GPU GPU library
+/** \defgroup GPU cmtkGPU library
  * This library provides classes related to computations on GPU hardware via the CUDA
  * and potentially OpenCL programming paradigms.
  */
