@@ -39,7 +39,8 @@ fi
 touch ${lockfile}
 
 svn update
-tests=`ls *.cmake`
+tests=`ls config/*.cmake`
+sdks=`ls sdk/*.cmake`
 
 Xpid=""
 if [ "${DISPLAY}" == "" ]; then
@@ -49,16 +50,21 @@ if [ "${DISPLAY}" == "" ]; then
 fi
 
 for t in ${tests}; do
-    
-    if [ ! -d ../data ]; then
-	pushd ..
-	svn co https://www.nitrc.org:443/svn/cmtk/trunk/data/
-	popd
-    else
-	svn update ../data
-    fi
-    
-    /opt/local/bin/ctest -S ${t}
+    for c in ${config}; do
+	
+	if [ ! -d ../data ]; then
+	    pushd ..
+	    svn co https://www.nitrc.org:443/svn/cmtk/trunk/data/
+	    popd
+	else
+	    svn update ../data
+	fi
+
+	echo "SET(TEST_NAME ${tname})" > /tmp/testfile.cmake
+	cat ${t} ${c} tail.cmake >> /tmp/testfile.cmake
+	
+	/opt/local/bin/ctest -S /tmp/testfile.cmake
+    done
 done
 
 if [ "${Xpid}" != "" ]; then
