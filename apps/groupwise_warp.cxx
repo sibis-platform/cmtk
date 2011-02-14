@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -22,11 +22,11 @@
 //  with the Computational Morphometry Toolkit.  If not, see
 //  <http://www.gnu.org/licenses/>.
 //
-//  $Revision$
+//  $Revision: 2697 $
 //
-//  $LastChangedDate$
+//  $LastChangedDate: 2011-01-10 16:40:53 -0800 (Mon, 10 Jan 2011) $
 //
-//  $LastChangedBy$
+//  $LastChangedBy: torstenrohlfing $
 //
 */
 
@@ -42,6 +42,7 @@
 #include <Base/cmtkTypedArrayFunctionHistogramMatching.h>
 #include <Base/cmtkWarpXform.h>
 
+#include <Registration/cmtkSplineWarpGroupwiseRegistrationRMIFunctional.h>
 #include <Registration/cmtkSplineWarpCongealingFunctional.h>
 #include <Registration/cmtkBestDirectionOptimizer.h>
 #include <Registration/cmtkGroupwiseRegistrationOutput.h>
@@ -52,6 +53,8 @@
 #include <vector>
 
 bool Verbose = false;
+
+bool OptimizeRMI = false;
 
 int DownsampleFrom = 4;
 int DownsampleTo = 1;
@@ -100,10 +103,10 @@ bool DisableOptimization = false;
 const char* AffineGroupRegistration = NULL;
 
 const char* OutputRootDirectory = NULL;
-const char* OutputArchive = "congeal_warp.xforms";
-const char* OutputStudyListGroup = "congeal_warp.list";
-const char* OutputStudyListIndividual = "congeal_warp_pairs";
-const char* AverageImagePath = "average_congeal_warp.nii";
+const char* OutputArchive = "groupwise.xforms";
+const char* OutputStudyListGroup = "groupwise.list";
+const char* OutputStudyListIndividual = "pairwise";
+const char* AverageImagePath = "average.nii";
 cmtk::Interpolators::InterpolationEnum AverageImageInterpolation = cmtk::Interpolators::LINEAR;
 
 byte UserBackgroundValue = 0;
@@ -140,6 +143,11 @@ doMain( int argc, char* argv[] )
     typedef cmtk::CommandLine::Key Key;
     cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose operation." )->SetProperties( cmtk::CommandLine::PROPS_NOXML );
 
+    cl.BeginGroup( "Metric", "Registration Metric Options" );
+    cl.AddSwitch( Key( "rmi" ), &OptimizeRMI, true, "Use the RMI (a.k.a. regional mutual information) metric to drive the registration)." );
+    cl.AddSwitch( Key( "congeal" ), &OptimizeRMI, false, "Use the congealing algorithm using pixelwise stack entropies to drive the registration." );
+    cl.EndGroup();
+    
     cl.BeginGroup( "Template", "Template Image Options" );
     cl.AddOption( Key( 't', "template" ), &PreDefinedTemplatePath, "Override template image with given file." );
     cl.AddOption( Key( 'T', "template-with-data" ), &PreDefinedTemplatePath, "Use user-supplied template images's pixel data in registration", &UseTemplateData );
@@ -204,7 +212,13 @@ doMain( int argc, char* argv[] )
     throw cmtk::ExitException( 1 );
     }
 
-  cmtk::SplineWarpCongealingFunctional::SmartPtr functional( new cmtk::SplineWarpCongealingFunctional );
+  cmtk::GroupwiseRegistrationFunctionalXformTemplate<cmtk::SplineWarpXform>::SmartPtr functional;
+  if ( OptimizeRMI )
+    functional = cmtk::SplineWarpGroupwiseRegistrationRMIFunctional::SmartPtr( new cmtk::SplineWarpGroupwiseRegistrationRMIFunctional );
+  else
+    functional = cmtk::SplineWarpCongealingFunctional::SmartPtr( new cmtk::SplineWarpCongealingFunctional );
+
+  functional->SetFreeAndRereadImages( ! HistogramMatching ); // we cannot unload the original images if we still need them for histogram matching
   functional->SetForceZeroSumFirstN( ForceZeroSumFirstN );
   functional->SetForceZeroSum( ForceZeroSum || ForceZeroSumNoAffine );
   functional->SetForceZeroSumNoAffine( ForceZeroSumNoAffine );

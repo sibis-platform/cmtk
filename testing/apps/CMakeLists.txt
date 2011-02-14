@@ -1,5 +1,5 @@
 ##
-##  Copyright 2004-2010 SRI International
+##  Copyright 2004-2011 SRI International
 ##
 ##  Copyright 1997-2010 Torsten Rohlfing
 ##
@@ -51,26 +51,6 @@ SET(testList ${testList}
   avg_admWithAffineNoRefData)
 
 # ==========================================
-# Tests for "congeal" tool
-SET(testList ${testList} 
-  congealFromInit
-  congealFromInitSampling
-  congealBackground 
-  congealUseTemplate
-  congealZeroSumSmooth)
-
-# ==========================================
-# Tests for "congeal_warp" tool
-SET(testList ${testList} 
-  congeal_warpFromInit
-  congeal_warpFitFromInit
-  congeal_warpFromInitZeroSum
-  congeal_warpUseTemplate
-  congeal_warpFromInitNoBG
-  congeal_warpUseTemplateNoBG
-  )
-
-# ==========================================
 # Tests for "dbtool"
 IF(CMTK_USE_SQLITE)
   SET(testList ${testList}
@@ -111,23 +91,39 @@ ENDIF(CMTK_BUILD_NRRD)
 
 # ==========================================
 # Tests for "groupwise_init" tool
-SET(testList ${testList} groupwise_initCentersOfMass groupwise_initCentersOfMassTemplate)
-
-# ==========================================
-# Tests for "groupwise_rmi" tool
-SET(testList ${testList}
-  groupwise_rmiFromInit
-  groupwise_rmiFromInitDeltaF
-  groupwise_rmiFromInitSampling 
-  groupwise_rmiBackground 
-  groupwise_rmiZeroSumSmooth)
-
-# ==========================================
-# Tests for "congeal_warp" tool
 SET(testList ${testList} 
-  groupwise_rmi_warpFromInit
-  groupwise_rmi_warpFitFromInit
-  groupwise_rmi_warpFromInitZeroSum
+  groupwise_initCentersOfMass 
+  groupwise_initCentersOfMassTemplate)
+
+# ==========================================
+# Tests for "groupwise_affine" tool
+SET(testList ${testList}
+  groupwise_affineFromInit
+  groupwise_affineMatchHistograms
+  groupwise_affineFromInitSampling
+  groupwise_affineBackground 
+  groupwise_affineUseTemplate
+  groupwise_affineZeroSumSmooth
+  groupwise_affineRMIFromInit
+  groupwise_affineRMIFromInitDeltaF
+  groupwise_affineRMIFromInitSampling 
+  groupwise_affineRMIBackground 
+  groupwise_affineRMIZeroSumSmooth)
+
+# ==========================================
+# Tests for "groupwise_warp" tool
+SET(testList ${testList} 
+  groupwise_warpFromInit
+  groupwise_warpFitFromInit
+  groupwise_warpFromInitZeroSum
+  groupwise_warpUseTemplate
+  groupwise_warpUseTemplateMatchHistograms
+  groupwise_warpMatchHistograms
+  groupwise_warpFromInitNoBG
+  groupwise_warpUseTemplateNoBG
+  groupwise_warpRMIFromInit
+  groupwise_warpRMIFitFromInit
+  groupwise_warpRMIFromInitZeroSum
   )
 
 IF(NOT CMTK_USE_MPI)
@@ -165,27 +161,6 @@ IF(NOT CMTK_USE_MPI)
     average_imagesZScore)
 
   # ==========================================
-  # Tests for "convert" tool
-  SET(testList ${testList} 
-    convertAutoCrop
-    convertBoundaryMap
-    convertBoundaryMapMultiValue
-    convertDownsample
-    convertErodeDilateErode
-    convertDilateErodeDilate
-    convertMedianFilter1
-    convertMedianFilter2
-    convertNiftiToAnalyze
-    convertAnalyzeToNifti
-    convertNiftiDetachedToNifti
-    convertAnalyzeToNiftiDetached )
-
-  IF(CMTK_BUILD_NRRD)
-    SET(testList ${testList} 
-      convertDownsampleNrrd)
-  ENDIF(CMTK_BUILD_NRRD)
-
-  # ==========================================
   # Tests for "convertx" tool
   SET(testList ${testList} 
     convertxBinarize
@@ -207,6 +182,11 @@ IF(NOT CMTK_USE_MPI)
     convertxGaussianFilterFWHM
     convertxHistogramEqualization
     convertxHistogramEqualizationNBins
+    convertxMapValues
+    convertxMapValues2
+    convertxMapValues3
+    convertxMapValuesOnly
+    convertxMapValuesOnly2
     convertxMask
     convertxMaskInverse
     convertxMedianFilter1
@@ -226,7 +206,9 @@ IF(NOT CMTK_USE_MPI)
     convertxThresholdBelowToPadding
     convertxThresholdAboveToPadding
     convertxScaleToRange
-    convertxRevert)
+    convertxRevert
+    convertxReplacePadding    
+    convertxReplaceInfNaN)
   
   IF(CMTK_BUILD_NRRD)
     SET(testList ${testList} 
@@ -261,7 +243,11 @@ IF(NOT CMTK_USE_MPI)
 
   # ==========================================
   # Tests for "gregxform" tool
-  SET(testList ${testList} gregxformFordwardBackward gregxformAffine gregxformAffineFromWarp gregxformAffineFromWarpFwdBwd)
+  SET(testList ${testList} 
+    gregxformFordwardBackward 
+    gregxformAffine 
+    gregxformAffineFromWarp
+    gregxformAffineFromWarpFwdBwd)
 
   # ==========================================
   # Tests for "histogram" tool
@@ -276,6 +262,7 @@ IF(NOT CMTK_USE_MPI)
   # Tests for "imagemath" tool
   SET(testList ${testList} 
     imagemathAverage 
+    imagemathMaskAverage 
     imagemathXor
     imagemathDupFillMaxValue
     imagemathAnd
@@ -375,6 +362,16 @@ IF(NOT CMTK_USE_MPI)
     mk_analyze_hdrBigEndian)
 
   # ==========================================
+  # Tests for "mk_nifti_hdr" tool
+  SET(testList ${testList} 
+    mk_nifti_hdrDefault
+    mk_nifti_hdrDescription
+    mk_nifti_hdrImport
+    mk_nifti_hdrDefaultAttached
+    mk_nifti_hdrDescriptionAttached
+    mk_nifti_hdrImportAttached)
+
+  # ==========================================
   # Tests for "mk_phantom_3d" tool
   SET(testList ${testList} 
     mk_phantom_3dBoxIndexed 
@@ -427,13 +424,6 @@ IF(NOT CMTK_USE_MPI)
     overlapFirst
     overlapFirstByLabel
     overlapFirstByLabelNumLabels)
-
-  # ==========================================
-  # Tests for "probe_xform" tool
-  SET(testList ${testList}
-    probe_xformSimple
-    probe_xformFwdBwd
-    probe_xformBwdFwd)
 
   # ==========================================
   # Tests for "registration" tool
@@ -585,7 +575,13 @@ IF(NOT CMTK_USE_MPI)
 
   # ==========================================
   # Tests for "volume_injection" tool
-  SET(testList ${testList} volume_injection volume_injectionIsotropic volume_injectionNoXform volume_injectionNoXformIsotropic)
+  SET(testList ${testList} 
+    volume_injection 
+    volume_injectionReconGrid
+    volume_injectionReconGridOffset
+    volume_injectionIsotropic 
+    volume_injectionNoXform 
+    volume_injectionNoXformIsotropic)
 
   # ==========================================
   # Tests for "volume_reconstruction" tool
@@ -616,6 +612,18 @@ IF(NOT CMTK_USE_MPI)
   # ==========================================
   # Tests for "warpx" tool
   SET(testList ${testList} 
+    warpxSingleLevel
+    warpxSingleLevelExact
+    warpxInverseConsistentCC
+    warpxMultiLevel
+    warpxMultiLevelMatchHistograms
+    warpxMultiLevelDeltaFThreshold
+    warpxMultiLevelExact
+    warpxDelayRefine
+    warpxEnergy
+    warpxEnergyRelax
+    warpxJacobian
+    warpxJacobianUnfold
     warpxLabels)
 
   # ==========================================
@@ -678,14 +686,14 @@ FOREACH(testName ${testList_wiki})
   ENDIF(CMTK_TESTING_MEMORYCHECK)
 ENDFOREACH(testName ${testList_wiki})
 
-SET_TESTS_PROPERTIES(congeal_warpFromInit PROPERTIES TIMEOUT 4800)
-SET_TESTS_PROPERTIES(congeal_warpFitFromInit PROPERTIES TIMEOUT 4800)
-SET_TESTS_PROPERTIES(congeal_warpFromInitZeroSum PROPERTIES TIMEOUT 4800)
-SET_TESTS_PROPERTIES(congeal_warpUseTemplate PROPERTIES TIMEOUT 6400)
-SET_TESTS_PROPERTIES(congeal_warpFromInitNoBG PROPERTIES TIMEOUT 4800)
-SET_TESTS_PROPERTIES(congeal_warpUseTemplateNoBG PROPERTIES TIMEOUT 6400)
+SET_TESTS_PROPERTIES(groupwise_warpFromInit PROPERTIES TIMEOUT 4800)
+SET_TESTS_PROPERTIES(groupwise_warpFitFromInit PROPERTIES TIMEOUT 4800)
+SET_TESTS_PROPERTIES(groupwise_warpFromInitZeroSum PROPERTIES TIMEOUT 4800)
+SET_TESTS_PROPERTIES(groupwise_warpUseTemplate PROPERTIES TIMEOUT 6400)
+SET_TESTS_PROPERTIES(groupwise_warpFromInitNoBG PROPERTIES TIMEOUT 4800)
+SET_TESTS_PROPERTIES(groupwise_warpUseTemplateNoBG PROPERTIES TIMEOUT 6400)
 
-SET_TESTS_PROPERTIES(groupwise_rmi_warpFromInit groupwise_rmi_warpFitFromInit groupwise_rmi_warpFromInitZeroSum PROPERTIES TIMEOUT 4800)
+SET_TESTS_PROPERTIES(groupwise_warpRMIFromInit groupwise_warpRMIFitFromInit groupwise_warpRMIFromInitZeroSum PROPERTIES TIMEOUT 4800)
 
 IF(NOT CMTK_USE_MPI)
   # ==========================================

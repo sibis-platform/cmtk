@@ -1,6 +1,6 @@
 /*
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  Copyright 1997-2010 Torsten Rohlfing
 //
@@ -119,7 +119,7 @@ public:
   virtual DataGrid* GetDownsampledAndAveraged( const int (&downsample)[3] ) const;
 
   /** Reorientation constructor function.
-   *@param newOrientation Three letter orientation code that specifies the anatomically-based
+   *\param newOrientation Three letter orientation code that specifies the anatomically-based
    * orientation of the reoriented volume. Each letter can be one of the following: R, L, A, 
    * P, I, S. These stand for Right, Left, Anterior, Posterior, Inferior, Superior. 
    *
@@ -228,7 +228,7 @@ public:
   }
 
   /** Return data after mirroring.
-   *@param axis Coordinate axis normal to mirror plane. Default is AXIS_X
+   *\param axis Coordinate axis normal to mirror plane. Default is AXIS_X
    * (mirror about mid-sagittal plane).
    */
   TypedArray::SmartPtr GetDataMirrorPlane( const int axis = AXIS_X ) const;
@@ -272,10 +272,11 @@ public:
   const Self::IndexType GetCropRegionIncrements() const;
 
   /** Automatically crop to minimal region above given threshold.
-   *@param threshold The cropping threshold.
-   *@param recrop If this flag is true, then the cropping will be performed
+   *\param threshold The cropping threshold.
+   *\param recrop If this flag is true, then the cropping will be performed
    * inside an already existing cropping region. If this flag is false 
    * (default), then any pre-set crop region is ignored.
+   *\param margin Width of additional margin added around the threshold-cropped region.
    */
   void AutoCrop( const Types::DataItem threshold, const bool recrop = false, const int margin = 0 );
 
@@ -327,39 +328,42 @@ public:
 
 protected:
   /** Utility function for trilinear interpolation.
-   *@param data This reference is set to the interpolated data value. It is 
+   *\param data This reference is set to the interpolated data value. It is 
    * valid if and only if this function returns 1.
-   *@param location 3D coordinate to interpolate data at.
-   *@param gridPosition (x,y,z) indices of the voxel containing the given
-   * location.
-   *@param cellFrom 3D coordinate of the lower-left-front voxel of the cell
+   *\param location 3D coordinate to interpolate data at.
+   *\param x Grid index x.
+   *\param y Grid index y.
+   *\param z Grid index z.
+   *\param location Location within grid cell.
+   *\param cellFrom 3D coordinate of the lower-left-front voxel of the cell
    * enclosing the given location.
-   *@param cellTo 3D coordinate of the upper-right-rear voxel of the cell
+   *\param cellTo 3D coordinate of the upper-right-rear voxel of the cell
    * enclosing the given location.
-   *@return True if there is valid data for all eight voxels enclosing the 
+   *\return True if there is valid data for all eight voxels enclosing the 
    * given location, so that the interpolation could be completed successfully,
    * False otherwise.
    */
-  bool TrilinearInterpolation( Types::DataItem&, const int, const int, const int, const Self::SpaceVectorType&, const Types::Coordinate*, const Types::Coordinate* ) const;
+  bool TrilinearInterpolation( Types::DataItem& data, const int x, const int y, const int z, const Self::SpaceVectorType& location, const Types::Coordinate* cellFrom, const Types::Coordinate* cellTo ) const;
 
   /** Utility function for trilinear interpolation from a primitive data array.
    * This function is provided for computational efficiency when a large number 
    * of interpolations from a given data volume of known pixel type are required.
    *
    *\param dataPtr Pointer to the primitive data array.
-   *@param location 3D coordinate to interpolate data at.
-   *@param gridPosition (x,y,z) indices of the voxel containing the given
+   *\param x Grid index x.
+   *\param y Grid index y.
+   *\param z Grid index z.
+   *\param gridPosition (x,y,z) indices of the voxel containing the given
    * location.
-   *@param cellFrom 3D coordinate of the lower-left-front voxel of the cell
+   *\param cellFrom 3D coordinate of the lower-left-front voxel of the cell
    * enclosing the given location.
-   *@param cellTo 3D coordinate of the upper-right-rear voxel of the cell
+   *\param cellTo 3D coordinate of the upper-right-rear voxel of the cell
    * enclosing the given location.
-   *@return The interpolated data value..
+   *\return The interpolated data value..
    */
   template<class TData>
   inline TData TrilinearInterpolation
-  ( const TData* dataPtr, const int x, const int y, const int z, const Self::SpaceVectorType& gridPosition, const Types::Coordinate* cellFrom, 
-    const Types::Coordinate* cellTo ) const;
+  ( const TData* dataPtr, const int x, const int y, const int z, const Self::SpaceVectorType& gridPosition, const Types::Coordinate* cellFrom, const Types::Coordinate* cellTo ) const;
 
   /** Utility function for trilinear interpolation from multiple primitive data arrays of identical grid structure.
    * This function is provided for computational efficiency when a large number 
@@ -367,8 +371,14 @@ protected:
    */
   template<class TData,class TOutputIterator>
   inline void TrilinearInterpolation
-  ( TOutputIterator result, const std::vector<TData*>& dataPtr, const int x, const int y, const int z,
-    const Types::Coordinate fracX, const Types::Coordinate fracY, const Types::Coordinate fracZ ) const;
+  ( TOutputIterator result /*!< Output iterator to store interpolated values.*/,
+    const std::vector<TData*>& dataPtr /*!< Vector of data arrays to interpolate from */, 
+    const int x /*!< Grid position x */, 
+    const int y /*!< Grid position y */, 
+    const int z /*!< Grid position z */,
+    const Types::Coordinate fracX /*!< Fractional coordinate X within pixel */, 
+    const Types::Coordinate fracY /*!< Fractional coordinate Y within pixel */, 
+    const Types::Coordinate fracZ /*!< Fractional coordinate Z within pixel */ ) const;
 
   /// Offset to next voxel column.
   int nextI;
@@ -393,7 +403,7 @@ protected:
 
   /** Extract orthogonal slice as a data grid object.
    */
-  virtual Self* ExtractSliceVirtual( const int axis, const int plane ) const;
+  virtual Self* ExtractSliceVirtual( const int axis /*!< Coordinate axis perpendicular to extracted plane*/, const int plane /*!< Index of extracted plane */ ) const;
 
 private:
   /** Crop region.

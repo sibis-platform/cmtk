@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -65,8 +65,8 @@ cmtk
  * should therefore help avoiding unnecessary code duplication.
  */
 class VoxelMatchingFunctional :
-  /// Inherit Functional interface.
-  public Functional 
+    public Functional,
+    private CannotBeCopied
 {
 public:
   /// This class.
@@ -101,8 +101,8 @@ public:
   /** Constructor.
    * Init pointers to volume and transformation objects and initialize
    * internal data structures.
-   *@param reference The reference (i.e. static) volume.
-   *@param floating The floating (i.e. transformed) volume.
+   *\param reference The reference (i.e. static) volume.
+   *\param floating The floating (i.e. transformed) volume.
    */
   VoxelMatchingFunctional( UniformVolume::SmartPtr& reference, UniformVolume::SmartPtr& floating )
     : m_MatchedLandmarkList( NULL )
@@ -142,21 +142,14 @@ protected:
   UniformVolume::CoordinateVectorType ReferenceInvDelta;
 
   /** Find rectilinear area in original reference grid.
-   *@param fromVOI Lower corner of area to find.
-   *@param toVOI Upper corner of area to find.
-   *@param startX On return, this reference holds the index in x direction of
-   * the original reference grid that is the LOWER bound of the region defined
-   * by fromVOI and toVOI. The parameters startY and startZ have equivalent
-   * meanings.
-   *@return The smallest box of reference 
+   *\param fromVOI Lower corner of area to find.
+   *\param toVOI Upper corner of area to find.
+   *\return The smallest box of reference 
    * grid voxels that contains the given coordinate range.
    */
   const DataGrid::RegionType GetReferenceGridRange ( const Vector3D& fromVOI, const Vector3D& toVOI );
 
 private:
-  /// Private copy constructor: prevent copying.
-  VoxelMatchingFunctional ( const VoxelMatchingFunctional& ) {}
-
   /// Initialize internal data structures for floating image.
   void InitFloating( UniformVolume::SmartPtr& floating );
 
@@ -188,8 +181,8 @@ public:
   /** Constructor.
    * Init pointers to volume and transformation objects and initialize
    * internal data structures.
-   *@param reference The reference (i.e. static) volume.
-   *@param floating The floating (i.e. transformed) volume.
+   *\param reference The reference (i.e. static) volume.
+   *\param floating The floating (i.e. transformed) volume.
    */
   VoxelMatchingFunctional_Template
   ( UniformVolume::SmartPtr& reference, 

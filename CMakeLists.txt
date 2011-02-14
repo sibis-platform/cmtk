@@ -1,7 +1,7 @@
 ##
 ##  Copyright 1997-2010 Torsten Rohlfing
 ##
-##  Copyright 2004-2010 SRI International
+##  Copyright 2004-2011 SRI International
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -28,6 +28,10 @@
 ##  $LastChangedBy$
 ##
 
+##
+## This file borrows heavily from the analogous InsightToolkit file
+##
+
 CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
 
 IF(COMMAND cmake_policy)
@@ -37,8 +41,8 @@ SET(CMAKE_OVERRIDE_COMPILER_MISMATCH 1)
 
 PROJECT(CMTK)
 SET(CMTK_VERSION_MAJOR "1")
-SET(CMTK_VERSION_MINOR "5")
-SET(CMTK_VERSION_PATCH "2")
+SET(CMTK_VERSION_MINOR "6")
+SET(CMTK_VERSION_PATCH "1svn")
 
 SET(CMTK_VERSION_STRING "${CMTK_VERSION_MAJOR}.${CMTK_VERSION_MINOR}.${CMTK_VERSION_PATCH}")
 
@@ -49,7 +53,66 @@ INCLUDE (${CMAKE_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/CMakeSystem.cmake)
 INCLUDE (${CMAKE_ROOT}/Modules/CMakeBackwardCompatibilityC.cmake)
 INCLUDE (${CMAKE_ROOT}/Modules/CMakeBackwardCompatibilityCXX.cmake)
 
-ADD_DEFINITIONS(-DCMTK_INSTANTIATE_TEMPLATES)
+#-----------------------------------------------------------------------------
+# Output directories.
+IF(NOT LIBRARY_OUTPUT_PATH)
+  SET (LIBRARY_OUTPUT_PATH ${CMTK_BINARY_DIR}/bin CACHE INTERNAL "Single output directory for building all libraries.")
+ENDIF(NOT LIBRARY_OUTPUT_PATH)
+IF(NOT EXECUTABLE_OUTPUT_PATH)
+  SET (EXECUTABLE_OUTPUT_PATH ${CMTK_BINARY_DIR}/bin CACHE INTERNAL "Single output directory for building all executables.")
+ENDIF(NOT EXECUTABLE_OUTPUT_PATH)
+MARK_AS_ADVANCED(LIBRARY_OUTPUT_PATH EXECUTABLE_OUTPUT_PATH)
+IF(NOT CMTK_BUILD_LIB_DIR) # variable used for generating CMTKConfig.cmake for the build tree
+  SET(CMTK_BUILD_LIB_DIR "/bin")
+ENDIF(NOT CMTK_BUILD_LIB_DIR)
+
+SET(CMTK_LIBRARY_PATH "${LIBRARY_OUTPUT_PATH}")
+SET(CMTK_EXECUTABLE_PATH "${EXECUTABLE_OUTPUT_PATH}")
+SET(CXX_TEST_PATH ${EXECUTABLE_OUTPUT_PATH})
+
+# set CMTK_DIR so it can be used by subprojects
+SET(CMTK_DIR "${CMAKE_BINARY_DIR}" CACHE INTERNAL "CMTK dir to be used by subprojects")
+
+#-----------------------------------------------------------------------------
+# Setup install target directories
+IF(NOT CMTK_INSTALL_BIN_DIR)
+  SET(CMTK_INSTALL_BIN_DIR bin CACHE PATH "Binary files will be installed here")
+ENDIF(NOT CMTK_INSTALL_BIN_DIR)
+
+IF(NOT CMTK_INSTALL_LIB_DIR)
+  # 64 bit libraries are not installed in the same directories on solaris
+  # Ref: http://docs.sun.com/app/docs/doc/816-5138/6mba6ua5m?a=view
+  SET(sun64 )
+  IF(CMAKE_SYSTEM MATCHES "SunOS.*" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    EXEC_PROGRAM("uname"
+      ARGS "-p"
+      OUTPUT_VARIABLE sunproc
+    )
+    IF("${sunproc}" STREQUAL "sparc")
+      SET(sun64 "/sparcv9")
+    ENDIF("${sunproc}" STREQUAL "sparc")
+
+    IF("${sunproc}" STREQUAL "i386")
+      SET(sun64 "/amd64")
+    ENDIF("${sunproc}" STREQUAL "i386")
+
+    IF("${sun64}" STREQUAL "")
+      # sun64 is not set - solaris has been ported to a new architecture?
+      MESSAGE("Warning: Unknown processor '${sunproc}'. The libraries may not be installed in the right place.")
+    ENDIF("${sun64}" STREQUAL "")
+  ENDIF(CMAKE_SYSTEM MATCHES "SunOS.*" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+
+  SET(CMTK_INSTALL_LIB_DIR "lib/cmtk${sun64}" CACHE PATH "Library files will be installed here")
+ENDIF(NOT CMTK_INSTALL_LIB_DIR)
+
+IF(NOT CMTK_INSTALL_DATA_DIR)
+  SET(CMTK_INSTALL_DATA_DIR "share/cmtk" CACHE PATH "Data files will be installed here")
+ENDIF(NOT CMTK_INSTALL_DATA_DIR)
+
+IF(NOT CMTK_INSTALL_INCLUDE_DIR)
+  SET(CMTK_INSTALL_INCLUDE_DIR "include/cmtk" CACHE PATH "Data files will be installed here")
+ENDIF(NOT CMTK_INSTALL_INCLUDE_DIR)
+
 #-----------------------------------------------------------------------------
 # Check for system headers.
 INCLUDE (CheckIncludeFiles)
@@ -64,7 +127,6 @@ CHECK_INCLUDE_FILES (stdint.h HAVE_STDINT_H)
 CHECK_INCLUDE_FILES (termios.h HAVE_TERMIOS_H)
 CHECK_INCLUDE_FILES (unistd.h HAVE_UNISTD_H)
 CHECK_INCLUDE_FILES (values.h HAVE_VALUES_H)
-CHECK_INCLUDE_FILES (varargs.h HAVE_VARARGS_H)
 
 CHECK_INCLUDE_FILES (sys/ioctl.h HAVE_SYS_IOCTL_H)
 CHECK_INCLUDE_FILES (sys/procfs.h HAVE_SYS_PROCFS_H)
@@ -110,20 +172,14 @@ SET(HAVE_STL_HASH_MAP ${HAVE_UNORDERED_MAP}${HAVE_UNORDERED_MAP_TR1}${HAVE_HASH_
 OPTION(BUILD_SHARED_LIBS "Build CMTK with shared libraries." OFF)
 SET(CMTK_BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS})
 
-OPTION(CMTK_BUILD_UNSTABLE "Build 'unstable' library and applications" OFF)
+OPTION(CMTK_BUILD_UNSTABLE "Build 'unstable' library and tools" OFF)
 MARK_AS_ADVANCED(CMTK_BUILD_UNSTABLE)
 IF(CMTK_BUILD_UNSTABLE)
   ADD_DEFINITIONS(-DCMTK_BUILD_UNSTABLE)
 ENDIF(CMTK_BUILD_UNSTABLE)
 
-OPTION(CMTK_BUILD_STACKTRACE "Build applications with stack trace printing in case of crash (increases build time)" ON)
+OPTION(CMTK_BUILD_STACKTRACE "Build tools with stack trace printing in case of crash (increases build time)" ON)
 MARK_AS_ADVANCED(CMTK_BUILD_STACKTRACE)
-
-OPTION(CMTK_SINGLE_COMMAND_BINARY "Build using a single wrapper binary for all command line tools to avoid name collisions with other packages" OFF)
-MARK_AS_ADVANCED(CMTK_SINGLE_COMMAND_BINARY)
-IF(CMTK_SINGLE_COMMAND_BINARY)
-  ADD_DEFINITIONS(-DCMTK_SINGLE_COMMAND_BINARY)
-ENDIF(CMTK_SINGLE_COMMAND_BINARY)
 
 OPTION(CMTK_BUILD_DEMO "Build demonstration code. Strange things will happen if you turn this on." OFF)
 MARK_AS_ADVANCED(CMTK_BUILD_DEMO)
@@ -262,7 +318,8 @@ IF(BUILD_TESTING)
   MARK_AS_ADVANCED(CMTK_TESTING_MEMORYCHECK)
 
   IF(NOT CMTK_DATA_ROOT)
-    SET(CMTK_DATA_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../data CACHE PATH "Root directory of the CMTK data tree")
+    GET_FILENAME_COMPONENT(CMTK_SVN_ROOT ${CMAKE_CURRENT_SOURCE_DIR} PATH)
+    SET(CMTK_DATA_ROOT ${CMTK_SVN_ROOT}/data CACHE PATH "Root directory of the CMTK data tree")
   ENDIF(NOT CMTK_DATA_ROOT)
   MARK_AS_ADVANCED(CMTK_DATA_ROOT)  
 ENDIF(BUILD_TESTING)
@@ -278,7 +335,7 @@ IF(DOXYGEN_FOUND)
   CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
   IF(BUILD_DOCUMENTATION)
     ADD_CUSTOM_TARGET(doc COMMAND doxygen DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
-    INSTALL(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/html/ DESTINATION share/doc/cmtk/html/ COMPONENT documentation)
+    INSTALL(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/html/ DESTINATION ${CMTK_INSTALL_DATA_DIR}/doc/html/ COMPONENT documentation)
   ENDIF(BUILD_DOCUMENTATION)
 ENDIF(DOXYGEN_FOUND)
 
@@ -320,23 +377,33 @@ IF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
   SET(ZCONF_INCLUDE_DIR "" CACHE STRING "" FORCE)
 ENDIF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
 
+OPTION(CMTK_BUILD_ZLIB "Build bundled zlib library, even if system zlib exists" OFF)
 FIND_PACKAGE(ZLIB)
-IF(ZLIB_FOUND)
-  MESSAGE( STATUS "Using system zlib" )
-  SET(CMTK_ZLIB_LIB "")
-ELSE(ZLIB_FOUND)
-  MESSAGE( STATUS "Building bundled zlib" ) 	 
+IF(CMTK_BUILD_ZLIB)
+  MESSAGE( STATUS "Building bundled zlib by user configuration" )
   SET(CMTK_BUILD_ZLIB 1)
-  SET(ZLIB_FOUND 1) 	 
-
+  
   SET(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/zlib")
   SET(ZCONF_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/Utilities/zlib")
-  SET(CMTK_ZLIB_LIB cmtkZlib)
-  SET(ZLIB_LIBRARY "")
+  SET(ZLIB_LIBRARIES "cmtkZlib" CACHE INTERNAL "")
   INCLUDE_DIRECTORIES(BEFORE
     ${ZCONF_INCLUDE_DIR}
     ${ZLIB_INCLUDE_DIR})
-ENDIF(ZLIB_FOUND)
+ELSE(CMTK_BUILD_ZLIB)
+  IF(ZLIB_FOUND)
+    MESSAGE( STATUS "Using system zlib" )
+  ELSE(ZLIB_FOUND)
+    MESSAGE( STATUS "Building bundled zlib due to missing system zlib" )
+    SET(CMTK_BUILD_ZLIB 1)
+    
+    SET(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/zlib")
+    SET(ZCONF_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/Utilities/zlib")
+    SET(ZLIB_LIBRARIES "cmtkZlib" CACHE INTERNAL "")
+    INCLUDE_DIRECTORIES(BEFORE
+      ${ZCONF_INCLUDE_DIR}
+      ${ZLIB_INCLUDE_DIR})
+  ENDIF(ZLIB_FOUND)
+ENDIF(CMTK_BUILD_ZLIB)
 
 #-----------------------------------------------------------------------------
 # Add an option to use or not use bzip2 library
@@ -401,14 +468,30 @@ ENDIF(CMTK_USE_DCMTK)
 
 OPTION(CMTK_USE_SQLITE "Use sqlite3 library for database support" OFF)
 IF(CMTK_USE_SQLITE)
-  INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/CMake/FindSQLite3.cmake)
-
-  IF(NOT SQLITE3_FOUND OR SQLITE3_VERSION STRLESS "3.5.0")
-    MESSAGE(STATUS "Building bundled sqlite3 library" ) 
-    SET(CMTK_BUILD_SQLITE ON)
-    SET(SQLITE_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/sqlite3 CACHE PATH "Directory containing sqlite3.h header file" FORCE)
-  ENDIF(NOT SQLITE3_FOUND OR SQLITE3_VERSION STRLESS "3.5.0")
-
+  OPTION(CMTK_BUILD_SQLITE "Build bundled sqlite3 library, even if system library exists" OFF)
+  IF(CMTK_BUILD_SQLITE)
+    MESSAGE( STATUS "Building bundled sqlite3 library by user configuration" )
+    SET(CMTK_BUILD_SQLITE 1)
+    
+    SET(SQLITE_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/sqlite3")
+    SET(CMTK_SQLITE_LIB "cmtksqlite3" CACHE INTERNAL "")
+    INCLUDE_DIRECTORIES(BEFORE ${SQLITE_INCLUDE_DIR})
+  ELSE(CMTK_BUILD_SQLITE)
+    INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/CMake/FindSQLite3.cmake)
+    IF(SQLITE3_FOUND AND SQLITE3_VERSION STRGREATER "3.5.0")
+      MESSAGE( STATUS "Using system sqlite3 library" )
+      SET(SQLITE_INCLUDE_DIR "${SQLITE3_INCLUDE_DIR}")
+      SET(CMTK_SQLITE_LIB ${SQLITE3_LIBRARIES} CACHE INTERNAL "")
+    ELSE(SQLITE3_FOUND AND SQLITE3_VERSION STRGREATER "3.5.0")
+      MESSAGE( STATUS "Building bundled sqlite3 library due to missing or outdated system library" )
+      SET(CMTK_BUILD_SQLITE 1)
+      
+      SET(SQLITE_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/sqlite3")
+      SET(CMTK_SQLITE_LIB "cmtksqlite3" CACHE INTERNAL "")
+      INCLUDE_DIRECTORIES(BEFORE ${SQLITE_INCLUDE_DIR})
+    ENDIF(SQLITE3_FOUND AND SQLITE3_VERSION STRGREATER "3.5.0")
+  ENDIF(CMTK_BUILD_SQLITE)
+  
   ADD_DEFINITIONS(-DCMTK_USE_SQLITE)
 ENDIF(CMTK_USE_SQLITE)
 
@@ -422,6 +505,12 @@ IF(CMTK_BUILD_NRRD)
   SET(NRRD_LIBRARIES "NrrdIO")
   SET(NRRD_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/NrrdIO)
 ENDIF(CMTK_BUILD_NRRD)
+
+#-----------------------------------------------------------------------------
+# Set up CPack support, to be able to distribute binary packages.
+#
+
+INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/cmtkConfigureCPack.cmake)
 
 #-----------------------------------------------------------------------------
 # Configure bundled utilities.
@@ -453,7 +542,7 @@ ENDIF(NOT CMTK_USE_MPI)
 #-----------------------------------------------------------------------------
 # Add options to enable or disable different compoments
 
-OPTION(BUILD_APPS "Build command line applications" ON)
+OPTION(BUILD_APPS "Build command line tools" ON)
 IF(BUILD_APPS)
   SUBDIRS(apps)
 ENDIF(BUILD_APPS)
@@ -475,104 +564,11 @@ IF (BUILD_TESTING)
 ENDIF (BUILD_TESTING)
 
 #-----------------------------------------------------------------------------
-# Output directories.
-IF(NOT LIBRARY_OUTPUT_PATH)
-  SET (LIBRARY_OUTPUT_PATH ${CMTK_BINARY_DIR}/bin CACHE INTERNAL "Single output directory for building all libraries.")
-ENDIF(NOT LIBRARY_OUTPUT_PATH)
-IF(NOT EXECUTABLE_OUTPUT_PATH)
-  SET (EXECUTABLE_OUTPUT_PATH ${CMTK_BINARY_DIR}/bin CACHE INTERNAL "Single output directory for building all executables.")
-ENDIF(NOT EXECUTABLE_OUTPUT_PATH)
-MARK_AS_ADVANCED(LIBRARY_OUTPUT_PATH EXECUTABLE_OUTPUT_PATH)
-IF(NOT CMTK_BUILD_LIB_DIR) # variable used for generating CMTKConfig.cmake for the build tree
-  SET(CMTK_BUILD_LIB_DIR "/bin")
-ENDIF(NOT CMTK_BUILD_LIB_DIR)
-
-SET(CMTK_LIBRARY_PATH "${LIBRARY_OUTPUT_PATH}")
-SET(CMTK_EXECUTABLE_PATH "${EXECUTABLE_OUTPUT_PATH}")
-SET(CXX_TEST_PATH ${EXECUTABLE_OUTPUT_PATH})
-
-# set CMTK_DIR so it can be used by subprojects
-SET(CMTK_DIR "${CMAKE_BINARY_DIR}" CACHE INTERNAL "CMTK dir to be used by subprojects")
-
-#-----------------------------------------------------------------------------
-# Setup install target directories
-IF(NOT CMTK_INSTALL_BIN_DIR)
-  SET(CMTK_INSTALL_BIN_DIR /bin CACHE PATH "Binary files will be installed here")
-ENDIF(NOT CMTK_INSTALL_BIN_DIR)
-
-#-----------------------------------------------------------------------------
-# Set up CPack support, to be able to distribute binary packages.
-#
-INCLUDE(InstallRequiredSystemLibraries)
-IF(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-  SET(CPACK_GENERATOR "ZIP;NSIS")
-ELSE(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-  IF(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-    SET(CPACK_GENERATOR "TGZ;RPM")
-  ELSE(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-    SET(CPACK_GENERATOR "TGZ")
-  ENDIF(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-ENDIF(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-
-SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/COPYING")
-SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "CMTK -- The Computational Morphometry Toolkit")
-SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/README")
-SET(CPACK_PACKAGE_VENDOR "SRI International - Neuroscience Program")
-SET(CPACK_PACKAGE_VERSION_MAJOR "${CMTK_VERSION_MAJOR}")
-SET(CPACK_PACKAGE_VERSION_MINOR "${CMTK_VERSION_MINOR}")
-SET(CPACK_PACKAGE_VERSION_PATCH "${CMTK_VERSION_PATCH}")
-SET(CPACK_PACKAGE_FILE_NAME "CMTK-${CMTK_VERSION_MAJOR}.${CMTK_VERSION_MINOR}.${CMTK_VERSION_PATCH}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
-SET(CPACK_PACKAGE_INSTALL_DIRECTORY "CMTK-${CMTK_VERSION_MAJOR}.${CMTK_VERSION_MINOR}.${CMTK_VERSION_PATCH}-${CMAKE_SYSTEM_NAME}/${CMAKE_SYSTEM_PROCESSOR}")
-
-set(CPACK_COMPONENTS_ALL applications gui runtime libraries headers documentation)
-
-INCLUDE(CPack)
-
-INSTALL(FILES ${CPACK_RESOURCE_FILE_LICENSE} ${CPACK_PACKAGE_DESCRIPTION_FILE} DESTINATION share/doc/cmtk COMPONENT documentation)
-
-IF(BUILD_APPS)
-  CPACK_ADD_COMPONENT(applications
-    DISPLAY_NAME "Command Line Applications")
-ENDIF(BUILD_APPS)
-
-IF(BUILD_GUI)
-  CPACK_ADD_COMPONENT(gui
-    DISPLAY_NAME "Graphical User Interface Applications")
-ENDIF(BUILD_GUI)
-
-CPACK_ADD_COMPONENT(runtime
-  DISPLAY_NAME "Runtime Components"
-  REQUIRED)
-
-CPACK_ADD_COMPONENT(libraries
-  DISPLAY_NAME "Link Libraries"
-  GROUP development
-  DISABLED)
-
-CPACK_ADD_COMPONENT(headers
-  DISPLAY_NAME "C/C++ Header Files"
-  GROUP development
-  DISABLED)
-
-IF(BUILD_DOCUMENTATION)
-  CPACK_ADD_COMPONENT(documentation
-    DISPLAY_NAME "CMTK Documentation"
-    DISABLED)
-ENDIF(BUILD_DOCUMENTATION)
-
-CPACK_ADD_COMPONENT_GROUP(development
-  DISPLAY_NAME "Development Components")
-
-#-----------------------------------------------------------------------------
-# Dispatch the build into the proper subdirectories.
-
-#-----------------------------------------------------------------------------
 # Create the list of include directories needed for header files.
 INCLUDE(${CMTK_SOURCE_DIR}/cmtkIncludeDirectories.cmake)
 
 INCLUDE_DIRECTORIES(
   ${CMTK_INCLUDE_DIRS_BUILD_TREE}
-  ${CMTK_INCLUDE_DIRS_BUILD_TREE_CXX}
   ${DCMTK_INCLUDE_DIRS}
   ${QT_INCLUDE_DIR} ${QT_INCLUDE_PATH}
   ${NRRD_INCLUDE_DIR}
@@ -589,7 +585,10 @@ LINK_DIRECTORIES(
   ${CMAKE_CURRENT_BINARY_DIR} ${DCMTK_LIBRARY_DIR}
   )
 
-SET(CMTK_SYSTEM_LIBRARIES ${DCMTK_LIBRARIES} ${DCMTK_LIBRARIES_EXTRA} ${NRRD_LIBRARIES} ${MXML_LIBRARIES} ${ZLIB_LIBRARY} ${CMAKE_THREAD_LIBS})
+SET(CMTK_SYSTEM_LIBRARIES ${DCMTK_LIBRARIES} ${DCMTK_LIBRARIES_EXTRA} ${NRRD_LIBRARIES} ${MXML_LIBRARIES} ${ZLIB_LIBRARIES} ${CMAKE_THREAD_LIBS})
+
+#-----------------------------------------------------------------------------
+# Dispatch the build into the proper subdirectories.
 
 IF(BUILD_GUI)
   SUBDIRS(gui)
@@ -600,7 +599,6 @@ SUBDIRS(scripts)
 #-----------------------------------------------------------------------------
 # Configure this tree
 
-CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/cmtkconfig.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/cmtkconfig.h)
 CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/CTestCustom.ctest.in ${CMAKE_CURRENT_BINARY_DIR}/CTestCustom.ctest @ONLY)
 
 #-----------------------------------------------------------------------------
@@ -608,9 +606,10 @@ CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/CTestCustom.ctest.in ${CMAKE_CURRENT_
 
 # Copy the UseCMTK.cmake file to the binary tree for backward compatability.
 CONFIGURE_FILE(${CMTK_SOURCE_DIR}/UseCMTK.cmake.in ${CMTK_BINARY_DIR}/UseCMTK.cmake COPYONLY IMMEDIATE)
+INSTALL(FILES ${CMAKE_CURRENT_BINARY_DIR}/UseCMTK.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR}/lib COMPONENT libraries)
 
 # Create the CMTKConfig.cmake file containing the CMTK configuration.
-INCLUDE (${CMTK_SOURCE_DIR}/cmtkGenerateCMTKConfig.cmake)
+INCLUDE(${CMTK_SOURCE_DIR}/cmtkGenerateCMTKConfig.cmake)
 
 #-----------------------------------------------------------------------------
 # Add compiler flags CMTK needs to work on this platform.  This must be
@@ -622,8 +621,11 @@ SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${CMTK_REQUIRED_LINK_FLAGS
 SET(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${CMTK_REQUIRED_LINK_FLAGS}")
 SET(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ${CMTK_REQUIRED_LINK_FLAGS}")
 
+#-----------------------------------------------------------------------------
+# Settings for rpath when building shared libraries
+
 # Disable rpath altogether if we don't use shared libraries
-IF(${CMTK_BUILD_SHARED_LIBS})
+IF(CMTK_BUILD_SHARED_LIBS)
   # use, i.e. don't skip the full RPATH for the build tree
   SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
 
@@ -637,9 +639,10 @@ IF(${CMTK_BUILD_SHARED_LIBS})
   # add the automatically determined parts of the RPATH
   # which point to directories outside the build tree to the install RPATH
   SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-ELSE(${CMTK_BUILD_SHARED_LIBS})
+ELSE(CMTK_BUILD_SHARED_LIBS)
   SET(CMAKE_SKIP_RPATH TRUE)
-ENDIF(${CMTK_BUILD_SHARED_LIBS})
+ENDIF(CMTK_BUILD_SHARED_LIBS)
 
 # Save library dependencies.
 EXPORT_LIBRARY_DEPENDENCIES(${CMTK_BINARY_DIR}/CMTKLibraryDepends.cmake)
+INSTALL(FILES ${CMTK_BINARY_DIR}/CMTKLibraryDepends.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR}/lib COMPONENT libraries)

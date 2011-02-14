@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -30,9 +30,10 @@
 //
 */
 
-#include <System/cmtkCompressedStream.h>
+#include "cmtkCompressedStream.h"
 
 #include <System/cmtkConsole.h>
+#include <System/cmtkExitException.h>
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -60,7 +61,7 @@ CompressedStream::Pipe::Pipe( const char* filename, const char* command )
   this->m_File = popen( cmd, CMTK_FILE_MODE );
   if ( !this->m_File ) 
     {
-    fprintf( stderr, "ERROR: popen() return NULL (errno=%d).\n", errno );
+    fprintf( stderr, "ERROR: popen(\"%s\") returned NULL (errno=%d).\n", cmd, errno );
     perror( "System message" );
     throw 0;
     } 
@@ -100,33 +101,19 @@ CompressedStream::Pipe::Close()
 #endif // # ifndef _MSC_VER
 }
 
-int
-CompressedStream::Pipe::Seek ( long int offset, int whence ) 
+void
+CompressedStream::Pipe::Rewind() 
 {
-  char buffer[Self::BlockSize];
-  int result = 0;
-  
-  this->m_BytesRead += offset;
-  while ( offset > 0 ) 
-    {
-    if ( static_cast<size_t>( offset ) < Self::BlockSize ) 
-      {
-      result += fread( buffer, sizeof(char), offset, this->m_File );
-      offset=0;
-      } 
-    else
-      {
-      result += fread( buffer, sizeof(char), Self::BlockSize, this->m_File );
-      offset -= Self::BlockSize;
-      }
-    }
-  return (result == whence);
+  StdErr << "CompressedStream::Pipe::Rewind() is not implemented\n";
+  throw ExitException( 1 );
 }
 
 size_t
 CompressedStream::Pipe::Read( void *data, size_t size, size_t count ) 
 {
-  return fread( data, size, count, this->m_File );
+  const size_t result = fread( data, size, count, this->m_File );
+  this->m_BytesRead += result;
+  return result / size;  
 }
 
 bool
@@ -136,6 +123,7 @@ CompressedStream::Pipe::Get ( char &c)
   if ( data != EOF ) 
     {
     c=(char) data;
+    ++this->m_BytesRead;
     return true;
     }
 
@@ -151,7 +139,7 @@ CompressedStream::Pipe::Tell () const
 bool
 CompressedStream::Pipe::Feof () const 
 {
-  return feof( this->m_File );
+  return (feof( this->m_File ) != 0);
 }
 
 } // namespace cmtk

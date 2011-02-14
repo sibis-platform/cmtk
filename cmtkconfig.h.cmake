@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -38,10 +38,11 @@
 #define CMTK_VERSION_STRING "@CMTK_VERSION_STRING@"
 #define CMTK_ROOT_PATH_SRI24 "@CMTK_ROOT_PATH_SRI24@"
 
-#define CMTK_BINARY_DIR "@CMTK_BINARY_DIR@"
-#define CMTK_DATADIR "@CMTK_DATA_ROOT@/testing/inputs"
+#define CMTK_BINARY_DIR "@CMTK_BINARY_DIR_CONFIG@"
+#define CMTK_DATADIR "@CMTK_DATA_ROOT_CONFIG@/testing/inputs"
 
-#define CMAKE_DCMDICTPATH "@CMAKE_DCMDICTPATH@"
+#define CMTK_DCMDICTPATH "@CMTK_DCMDICTPATH_CONFIG@"
+#define CMTK_DCMDICTPATH_INSTALL "@CMTK_DCMDICTPATH_INSTALL_CONFIG@"
 
 #cmakedefine HAVE_DIRENT_H 1
 #cmakedefine HAVE_EXECINFO_H 1
@@ -54,7 +55,6 @@
 #cmakedefine HAVE_TERMIOS_H 1
 #cmakedefine HAVE_UNISTD_H 1
 #cmakedefine HAVE_VALUES_H 1
-#cmakedefine HAVE_VARARGS_H 1
 
 #cmakedefine HAVE_SYS_IOCTL_H 1
 #cmakedefine HAVE_SYS_PROCFS_H 1
@@ -92,6 +92,9 @@
 
 /* The size of a `void *', as computed by sizeof. */
 #cmakedefine SIZEOF_VOID_P @CMAKE_SIZEOF_VOID_P@
+
+/// Macro to prevent warnings from unused function arguments.
+#define UNUSED(a) ((void)a)
 
 #ifdef _MSC_VER
 // disable warnings about insecure functions (we want to be portable)

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -58,8 +58,15 @@ CompressedStream::File::Close()
   fclose( this->m_File );
 }
 
+void
+CompressedStream::File::Rewind () 
+{
+  rewind( this->m_File );
+  this->CompressedStream::ReaderBase::Rewind();
+}
+
 int
-CompressedStream::File::Seek ( long int offset, int whence ) 
+CompressedStream::File::Seek ( const long int offset, int whence ) 
 {
   return fseek( this->m_File, offset, whence );
 }
@@ -67,7 +74,9 @@ CompressedStream::File::Seek ( long int offset, int whence )
 size_t
 CompressedStream::File::Read( void *data, size_t size, size_t count ) 
 {
-  return fread( data, size, count, this->m_File );
+  const size_t result = fread( data, size, count, this->m_File );
+  this->m_BytesRead += result;
+  return result / size;  
 }
 
 bool
@@ -77,6 +86,7 @@ CompressedStream::File::Get ( char &c)
   if ( data != EOF ) 
     {
     c=(char) data;
+    ++this->m_BytesRead;
     return true;
     }
 
@@ -92,7 +102,7 @@ CompressedStream::File::Tell () const
 bool
 CompressedStream::File::Feof () const 
 {
-  return feof( this->m_File );
+  return (feof( this->m_File ) != 0);
 }
 
 } // namespace cmtk

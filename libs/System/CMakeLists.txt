@@ -1,5 +1,5 @@
 ##
-##  Copyright 1997-2009 Torsten Rohlfing
+##  Copyright 1997-2010 Torsten Rohlfing
 ##
 ##  Copyright 2004-2010 SRI International
 ##
@@ -42,6 +42,7 @@ SET(cmtkSystem_SRCS
   cmtkCompressedStream.cxx
   cmtkCompressedStreamFile.cxx
   cmtkCompressedStreamPipe.cxx
+  cmtkCompressedStreamReaderBase.cxx
   cmtkCompressedStreamZlib.cxx
   cmtkConsole.cxx
   cmtkFileUtils.cxx
@@ -73,17 +74,17 @@ ENDIF(CMTK_USE_LZMA)
 
 ADD_LIBRARY(cmtkSystem ${cmtkSystem_SRCS})
 
-TARGET_LINK_LIBRARIES(cmtkSystem ${CMTK_ZLIB_LIB} ${CMTK_BZIP2_LIBS} ${CMTK_LZMA_LIBS} mxml)
+TARGET_LINK_LIBRARIES(cmtkSystem ${CMTK_BZIP2_LIBS} ${CMTK_LZMA_LIBS} ${ZLIB_LIBRARIES} mxml)
 
 IF(CMTK_LIBRARY_PROPERTIES)
   SET_TARGET_PROPERTIES(cmtkSystem PROPERTIES ${CMTK_LIBRARY_PROPERTIES})
 ENDIF(CMTK_LIBRARY_PROPERTIES)
 
 INSTALL(TARGETS cmtkSystem
-  RUNTIME DESTINATION bin COMPONENT runtime
-  LIBRARY DESTINATION lib COMPONENT runtime
-  ARCHIVE DESTINATION lib COMPONENT libraries)
+  RUNTIME DESTINATION ${CMTK_INSTALL_BIN_DIR} COMPONENT runtime
+  LIBRARY DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT runtime
+  ARCHIVE DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT libraries)
 
 FILE(GLOB files_h "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 FILE(GLOB files_txx "${CMAKE_CURRENT_SOURCE_DIR}/*.txx")
-INSTALL(FILES ${files_h} ${files_txx} DESTINATION include/cmtk/System COMPONENT headers)
+INSTALL(FILES ${files_h} ${files_txx} DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/cmtk/System COMPONENT headers)

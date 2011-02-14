@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -57,7 +57,7 @@ cmtk
  * This functional evaluates Lilla Zollei's entropy criterion for massively
  * groupwise image registration.
  *
- *\References
+ *\section ref References
  *
  * [1] L . Zoellei, E. Learned-Miller, E. Grimson, W.M. Wells III: "Efficient 
  *     Population Registration of 3D Data", ICCV 2005, Computer Vision for
@@ -100,11 +100,11 @@ public:
   virtual void SetNumberOfHistogramBins( const size_t numberOfHistogramBins );
 
   /** Set template grid.
-   *\param The template grid that defines size and resolution for the
-   *  implicit registration template.
    */
-  virtual void SetTemplateGrid( UniformVolume::SmartPtr& templateGrid, const int downsample = 1, const bool useTemplateData = false );
-
+  virtual void SetTemplateGrid( UniformVolume::SmartPtr& templateGrid /*!< The template grid that defines size and resolution for the implicit registration template. */, 
+				const int downsample = 1 /*!< Grid downsampling factor */, 
+				const bool useTemplateData = false /*!< Flag to use template pixel data, not just grid, in registration */ );
+  
   /// Evaluate functional with currently set parameters.
   virtual typename Self::ReturnType Evaluate();
   

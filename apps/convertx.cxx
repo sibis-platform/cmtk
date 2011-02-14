@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2010 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -59,6 +59,8 @@
 #include <Base/cmtkImageOperationScaleToRange.h>
 #include <Base/cmtkImageOperationThreshold.h>
 #include <Base/cmtkImageOperationSetPadding.h>
+#include <Base/cmtkImageOperationMapValues.h>
+#include <Base/cmtkImageOperationReplace.h>
 #include <Base/cmtkImageOperationMedianFilter.h>
 #include <Base/cmtkImageOperationMedialSkeleton.h>
 #include <Base/cmtkImageOperationGaussFilter.h>
@@ -73,15 +75,6 @@
 
 #ifdef HAVE_IEEEFP_H
 #  include <ieeefp.h>
-#endif
-
-#ifdef CMTK_SINGLE_COMMAND_BINARY
-namespace cmtk
-{
-namespace apps
-{
-namespace convert
-{
 #endif
 
 bool Verbose = false;
@@ -122,6 +115,17 @@ doMain( const int argc, const char* argv[] )
     cl.AddCallback( Key( "int" ), &cmtk::ImageOperationConvertType::NewInt, "32 bits signed integer" );
     cl.AddCallback( Key( "float" ), &cmtk::ImageOperationConvertType::NewFloat, "32 bits floating point" );
     cl.AddCallback( Key( "double" ), &cmtk::ImageOperationConvertType::NewDouble, "64 bits floating point\n" );
+    cl.EndGroup();
+    
+    cl.BeginGroup( "Mappings", "Value Mappings" );
+    cl.AddCallback( Key( "map-values" ), &cmtk::ImageOperationMapValues::New, "Apply mapping function to pixel values. Mapping is defined as 'VAL0[,VAL1,...][:NEWVAL]' to map values VAL0, VAL1, etc. to new value NEWVAL. "
+		    "If NEWVAL is not given, values are set to padding." );
+    cl.AddCallback( Key( "map-values-only" ), &cmtk::ImageOperationMapValues::NewExclusive, "Apply mapping function to pixel values and replace unmapped pixels with padding. Multiple such mapping rules can be concatenated as "
+		    "RULE0+RULE1[+...]; all concatenated rules will be applied simultaneously."
+		    "Mapping is defined as 'VAL0[,VAL1,...][:NEWVAL]' to map values VAL0, VAL1, etc. to new value NEWVAL. If NEWVAL is not given, values are set to padding. Multiple such mapping rules can be concatenated as "
+		    "RULE0+RULE1[+...]; all concatenated rules will be applied simultaneously." );
+    cl.AddCallback( Key( "replace-padding" ), &cmtk::ImageOperationReplace::NewReplacePadding, "Replace padded pixel data with given value." );
+    cl.AddCallback( Key( "replace-inf-nan" ), &cmtk::ImageOperationReplace::NewReplaceInfNaN, "Replace all infinite and not-a-number pixels with given value." );
     cl.EndGroup();
     
     cl.BeginGroup( "Flipping", "Image Flipping" );
@@ -221,9 +225,3 @@ doMain( const int argc, const char* argv[] )
 }
 
 #include "cmtkSafeMain"
-
-#ifdef CMTK_SINGLE_COMMAND_BINARY
-} // namespace convert
-} // namespace apps
-} // namespace cmtk
-#endif

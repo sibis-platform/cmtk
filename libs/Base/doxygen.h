@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -30,8 +30,7 @@
 //
 */
 
-/** \defgroup Base
- *\title Base library
+/**\defgroup Base cmtkBase Library
  * This library provides classes for basic objects, such as volumes, transformations,
  * vectors, functionals, and meta information.
  */

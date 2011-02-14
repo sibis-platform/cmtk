@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -57,14 +57,6 @@
 #include <map>
 #include <vector>
 
-#ifdef CMTK_SINGLE_COMMAND_BINARY
-namespace cmtk
-{
-namespace apps
-{
-namespace film
-{
-#endif
 bool Verbose = false;
 
 const char* InputFilePath = NULL;
@@ -82,9 +74,11 @@ double InjectionKernelSigma = 0.5;
 double InjectionKernelRadius = 2;
 
 bool FourthOrderError = false;
-int InverseInterpolationKernel = 1;
+
+int InverseInterpolationKernel = cmtk::Interpolators::CUBIC;
 int NumberOfIterations = 20;
 bool RegionalIntensityTruncation = true;
+double ConstraintWeightLNorm = 0;
 
 const char* ReferenceImagePath = NULL;
 const char* InjectedImagePath = NULL;
@@ -132,6 +126,7 @@ GetReconstructedImage( cmtk::UniformVolume::SmartPtr& volume, cmtk::UniformVolum
 
   volRecon.SetUseRegionalIntensityTruncation( RegionalIntensityTruncation );
   volRecon.SetUseFourthOrderError( FourthOrderError );
+  volRecon.SetConstraintWeightLNorm( ConstraintWeightLNorm );
 
   if ( xformsToPassImages.size() == NumberOfPasses )
     {
@@ -238,6 +233,7 @@ doMain( const int argc, const char* argv[] )
     cl.AddOption( Key( "export-xforms-path" ), &ExportXformsPath, "Path of file to which to export transformations between passes." )
       ->SetProperties( cmtk::CommandLine::PROPS_FILENAME | cmtk::CommandLine::PROPS_OUTPUT );
 
+    cl.BeginGroup( "inject", "Initial Volume Injection Options" );
     cl.AddOption( Key( 'S', "injection-kernel-sigma" ), &InjectionKernelSigma, "Standard deviation of Gaussian kernel for volume injection in multiples of pixel size in each direction." );
     cl.AddOption( Key( 'r', "injection-kernel-radius" ), &InjectionKernelRadius, "Truncation radius factor of injection kernel. The kernel is truncated at sigma*radius, where sigma is the kernel standard deviation." );
     cl.EndGroup();
@@ -245,13 +241,17 @@ doMain( const int argc, const char* argv[] )
     cl.BeginGroup( "invint", "Inverse Interpolation Options" );
     cmtk::CommandLine::EnumGroup<int>::SmartPtr kernelGroup = 
       cl.AddEnum( "inverse-interpolation-kernel", &InverseInterpolationKernel, "Kernel for the inverse interpolation reconstruction" );
-    kernelGroup->AddSwitch( Key( 'C', "cubic" ), 1, "Tricubic interpolation" );
-    kernelGroup->AddSwitch( Key( 'L', "linear" ), 0, "Trilinear interpolation (faster but less accurate)" );
-    kernelGroup->AddSwitch( Key( 'H', "hamming-sinc" ), 2, "Hamming-windowed sinc interpolation" );
-    kernelGroup->AddSwitch( Key( 'O', "cosine-sinc" ), 3, "Cosine-windowed sinc interpolation (most accurate but slowest)" );
+    kernelGroup->AddSwitch( Key( 'C', "cubic" ), cmtk::Interpolators::CUBIC, "Tricubic interpolation" );
+    kernelGroup->AddSwitch( Key( 'L', "linear" ), cmtk::Interpolators::LINEAR, "Trilinear interpolation (faster but less accurate)" );
+    kernelGroup->AddSwitch( Key( 'H', "hamming-sinc" ), cmtk::Interpolators::HAMMING_SINC, "Hamming-windowed sinc interpolation" );
+    kernelGroup->AddSwitch( Key( 'O', "cosine-sinc" ), cmtk::Interpolators::COSINE_SINC, "Cosine-windowed sinc interpolation (most accurate but slowest)" );
 
     cl.AddSwitch( Key( 'f', "fourth-order-error" ), &FourthOrderError, true, "Use fourth-order (rather than second-order) error for optimization." );
     cl.AddOption( Key( 'n', "num-iterations" ), &NumberOfIterations, "Maximum number of inverse interpolation iterations" );
+    cl.EndGroup();
+
+    cl.BeginGroup( "regularize", "Reconstruction Regularization Options" );
+    cl.AddOption( Key( "l-norm-weight" ), &ConstraintWeightLNorm, "Set constraint weight for Tikhonov-type L-Norm regularization (0 disables constraint)" );
     cl.AddSwitch( Key( 'T', "no-truncation" ), &RegionalIntensityTruncation, false, "Turn off regional intensity truncatrion" );
     cl.EndGroup();
     
@@ -327,16 +327,16 @@ doMain( const int argc, const char* argv[] )
   switch ( InverseInterpolationKernel )
     {
     default:
-    case 0 : 
+    case cmtk::Interpolators::LINEAR: 
       correctedVolume = GetReconstructedImage<cmtk::Interpolators::Linear>( volume, refImage, xformsToPassImages );
       break;
-    case 1 : 
+    case cmtk::Interpolators::CUBIC: 
       correctedVolume = GetReconstructedImage<cmtk::Interpolators::Cubic>( volume, refImage, xformsToPassImages );
       break;
-    case 2 : 
+    case cmtk::Interpolators::HAMMING_SINC: 
       correctedVolume = GetReconstructedImage< cmtk::Interpolators::HammingSinc<3> >( volume, refImage, xformsToPassImages );
       break;
-    case 3 : 
+    case cmtk::Interpolators::COSINE_SINC: 
       correctedVolume = GetReconstructedImage< cmtk::Interpolators::CosineSinc<3> >( volume, refImage, xformsToPassImages );
       break;
     }
@@ -353,10 +353,3 @@ doMain( const int argc, const char* argv[] )
 }
 
 #include "cmtkSafeMain" 
-
-#ifdef CMTK_SINGLE_COMMAND_BINARY
-} // namespace film
-} // namespace apps
-} // namespace cmtk
-#endif
-

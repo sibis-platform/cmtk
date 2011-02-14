@@ -1,6 +1,6 @@
 /*
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
@@ -119,7 +119,6 @@ ImagePairNonrigidRegistration::InitRegistration ()
     // for example grid spacing and deformation type.
     InitialWarpXform->SetIgnoreEdge( IgnoreEdge );
     InitialWarpXform->SetFastMode( this->m_FastMode );
-    InitialWarpXform->SetParametersActive( RestrictToAxes );
     // MIPSpro needs explicit.
     this->m_Xform = Xform::SmartPtr::DynamicCastFrom( InitialWarpXform );
     } 
@@ -184,8 +183,7 @@ ImagePairNonrigidRegistration::MakeWarpXform
   
   warpXform->SetIgnoreEdge( this->IgnoreEdge );
   warpXform->SetFastMode( this->m_FastMode );
-  warpXform->SetParametersActive( this->RestrictToAxes );
-
+ 
   return warpXform;
 }
 
@@ -247,6 +245,7 @@ ImagePairNonrigidRegistration::MakeFunctional
     {
     ImagePairNonrigidRegistrationFunctional *newFunctional = 
       ImagePairNonrigidRegistrationFunctional::Create( this->m_Metric, referenceVolume, floatingVolume, this->m_FloatingImageInterpolation );
+    newFunctional->SetActiveCoordinates( this->RestrictToAxes );
     newFunctional->SetAdaptiveFixParameters( this->m_AdaptiveFixParameters );
     newFunctional->SetAdaptiveFixThreshFactor( this->m_AdaptiveFixThreshFactor );
     newFunctional->SetJacobianConstraintWeight( this->m_JacobianConstraintWeight );
@@ -284,9 +283,11 @@ ImagePairNonrigidRegistration::EnterResolution
   SmartPointer<ImagePairNonrigidRegistrationFunctional> nonrigidFunctional = ImagePairNonrigidRegistrationFunctional::SmartPtr::DynamicCastFrom( functional );
   if ( nonrigidFunctional ) 
     {
-    if ( this->m_RelaxToUnfold )
-      warpXform->RelaxToUnfold();
     nonrigidFunctional->SetWarpXform( warpXform );
+
+    if ( this->m_RelaxToUnfold ) // has to come after functional->SetWarpXform so reference volume is registered with warp grid
+      warpXform->RelaxToUnfold();
+
     nonrigidFunctional->SetGridEnergyWeight( effGridEnergyWeight );
     nonrigidFunctional->SetJacobianConstraintWeight( effJacobianConstraintWeight );
     } 
@@ -296,12 +297,14 @@ ImagePairNonrigidRegistration::EnterResolution
     SmartPointer<ImagePairSymmetricNonrigidRegistrationFunctional> symmetricFunctional = ImagePairSymmetricNonrigidRegistrationFunctional::SmartPtr::DynamicCastFrom( functional );
     if ( symmetricFunctional ) 
       {
-      if ( this->m_RelaxToUnfold )
+      symmetricFunctional->SetWarpXform( warpXform, this->InverseWarpXform );
+
+      if ( this->m_RelaxToUnfold ) // has to come after functional->SetWarpXform so reference volume is registered with warp grid
 	{
 	warpXform->RelaxToUnfold();
 	this->InverseWarpXform->RelaxToUnfold();
 	}
-      symmetricFunctional->SetWarpXform( warpXform, this->InverseWarpXform );
+
       symmetricFunctional->SetGridEnergyWeight( effGridEnergyWeight );
       symmetricFunctional->SetJacobianConstraintWeight( effJacobianConstraintWeight );
       symmetricFunctional->SetInverseConsistencyWeight( effInverseConsistencyWeight );
@@ -376,8 +379,8 @@ ImagePairNonrigidRegistration::GetReformattedFloatingImage( Interpolators::Inter
 {
   ReformatVolume reformat;
   reformat.SetInterpolation( interpolator );
-  reformat.SetReferenceVolume( this->m_ReferenceVolume );
-  reformat.SetFloatingVolume( this->m_FloatingVolume );
+  reformat.SetReferenceVolume( this->m_Volume_1 );
+  reformat.SetFloatingVolume( this->m_Volume_2 );
 
   WarpXform::SmartPtr warpXform( this->GetTransformation() );
   reformat.SetWarpXform( warpXform );

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2010 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -106,18 +106,18 @@ public:
   UniformVolume( const UniformVolume& other, const Types::Coordinate resolution = 0, const bool allowUpsampling = false );
 
   /** Create uniform volume "from scratch".
-   *@param dims Number of grid elements for the three spatial dimensions.
-   *@param size Size of the volume in real-world coordinates.
-   *@param data An existing TypedArray containing the scalar voxel data.
+   *\param dims Number of grid elements for the three spatial dimensions.
+   *\param size Size of the volume in real-world coordinates.
+   *\param data An existing TypedArray containing the scalar voxel data.
    */
   UniformVolume( const DataGrid::IndexType& dims, const Self::CoordinateVectorType& size, TypedArray::SmartPtr& data = TypedArray::SmartPtr::Null );
 
   /** Create uniform volume "from scratch".
-   *@param dims Number of grid elements for the three spatial dimensions.
-   *@param deltaX Pixel size in x direction.
-   *@param deltaY Pixel size in y direction.
-   *@param deltaZ Pixel size in z direction.
-   *@param data An existing TypedArray containing the scalar voxel data.
+   *\param dims Number of grid elements for the three spatial dimensions.
+   *\param deltaX Pixel size in x direction.
+   *\param deltaY Pixel size in y direction.
+   *\param deltaZ Pixel size in z direction.
+   *\param data An existing TypedArray containing the scalar voxel data.
    */
   UniformVolume( const DataGrid::IndexType& dims, const Types::Coordinate deltaX, const Types::Coordinate deltaY, const Types::Coordinate deltaZ, TypedArray::SmartPtr& data = TypedArray::SmartPtr::Null );
 
@@ -157,8 +157,14 @@ public:
    */
   virtual AffineXform::MatrixType GetImageToPhysicalMatrix() const;
 
+  /** Set matrix that maps form image coordinates to physical space.
+   * The given matrix is converted to internal grid-to-physical representation,
+   * i.e., its columns are multiplied with the pixel sizes.
+   */
+  virtual void SetImageToPhysicalMatrix( const AffineXform::MatrixType& matrix /*!< Existing image-to-physical matrix */ );
+
   /** Create a physical copy of this object.
-   *@param copyData If true, the associated data array is also copied.
+   *\param copyData If true, the associated data array is also copied.
    */
   Self::SmartPtr Clone( const bool copyData )
   {
@@ -176,7 +182,8 @@ public:
     return Self::SmartPtr( this->CloneGridVirtual() );
   }
 
-  virtual Types::Coordinate GetDelta( const int axis, const int = 0 ) const
+  /// Get delta (pixel size) in one dimension.
+  virtual Types::Coordinate GetDelta( const int axis ) const
   {
     return this->m_Delta[axis];
   }
@@ -202,7 +209,7 @@ public:
   /** Resample other volume.
    * Resampling is done by a sliding window algorithm combining both
    * interpolation and averaging, even within one volume.
-   *@return Pointer to a newly created TypedArray object holding the
+   *\return Pointer to a newly created TypedArray object holding the
    * resampled volume data. NULL is returned if sufficient memory is not
    * available.
    */
@@ -212,28 +219,39 @@ public:
   const UniformVolume::SmartPtr GetReoriented ( const char* newOrientation = AnatomicalOrientation::ORIENTATION_STANDARD ) const;
 
   /** Downsampling constructor function.
+   *\param downsample Downsampling factor.
    *\param approxIsotropic If this is set (default: off), then the downsample
    * factors per dimension are adjusted so that the resulting output volume
    * is as close to isotropic as possible without interpolation.
    */
   virtual UniformVolume* GetDownsampledAndAveraged( const int downsample, const bool approxIsotropic = false ) const;
  
-  /// Downsampling constructor function.
+  /** Downsampling constructor function.
+   *\param downsample Array of per-dimension downsampling factors.
+   */
   virtual UniformVolume* GetDownsampledAndAveraged( const int (&downsample)[3] ) const;
 
-  /// Get interleaved sub-volume along given axis and with given interleave offset.
+  /** Get interleaved sub-volume along given axis and with given interleave offset.
+   *\param axis Coordinate axis along which the image is interleaved.
+   *\param factor Interleave factor, i.e., the number of interleaved sub-volumes.
+   *\param idx Index of interleaved sub-volume to extract.
+   */
   UniformVolume* GetInterleavedSubVolume( const int axis, const int factor, const int idx ) const;
 
-  /// Get interleaved sub-volume along given axis and with given interleave offset, padded with empty image planes.
+  /** Get interleaved sub-volume along given axis and with given interleave offset, padded with empty image planes.
+   *\param axis Coordinate axis along which the image is interleaved.
+   *\param factor Interleave factor, i.e., the number of interleaved sub-volumes.
+   *\param idx Index of interleaved sub-volume to extract.
+   */
   UniformVolume* GetInterleavedPaddedSubVolume( const int axis, const int factor, const int idx ) const;
 
   /// Mirror volume and associated data.
-  virtual void Mirror ( const int axis = AXIS_X );
+  virtual void Mirror ( const int axis = AXIS_X /*!< Mirror with respect to this coordinate axis.*/);
 
   /** Return orthogonal slice.
    * This function calls its equivalent in DataGrid and adds calibration
    * info (i.e., correct pixel sizes) to the resulting image.
-   *\NOTE The pixel size if taken from the size of the first grid element along
+   *\note The pixel size if taken from the size of the first grid element along
    * each axis -- non-uniform spacings will lead to incorrect results.
    */
   virtual ScalarImage* GetOrthoSlice( const int axis, const unsigned int plane ) const;
@@ -248,7 +266,7 @@ public:
   /** Return interpolated orthogonal slice.
    * This function calls its non-interpolating counterpart twice and performs
    * a 1-D interpolation on the results to form the interpolated slice.
-   *\NOTE The pixel size if taken from the size of the first grid element along
+   *\note The pixel size if taken from the size of the first grid element along
    * each axis -- non-uniform spacings will lead to incorrect results.
    */
   virtual ScalarImage* GetOrthoSliceInterp( const int axis, const Types::Coordinate location ) const;
@@ -256,7 +274,7 @@ public:
   /** Return orthogonal slice by location.
    * This function looks up a given orthogonal slice location and returns the 
    * nearest slice from this volume.
-   *\NOTE The pixel size if taken from the size of the first grid element along
+   *\note The pixel size if taken from the size of the first grid element along
    * each axis -- non-uniform spacings will lead to incorrect results.
    */
   virtual ScalarImage* GetNearestOrthoSlice( const int axis, const Types::Coordinate location ) const;
@@ -284,45 +302,45 @@ public:
   inline bool ProbeNoXform ( ProbeInfo&, const Self::CoordinateVectorType& ) const;
 
   /** Find a voxel in the volume.
-   *@param location Real-world coordinates of the location that is to be 
+   *\param location Real-world coordinates of the location that is to be 
    * found.
-   *@param idx This array is used to store the index components of the model
+   *\param idx This array is used to store the index components of the model
    * voxel containing the given location. Values range from 0 to 
    * ModelDims[dim-1].
-   *@param from Real-world coordinate of the voxel's lower left corner.
-   *@param to Real-world coordinate of the voxel's upper right corner.
-   *@return A non-zero value is returned if and only if the given location
+   *\param from Real-world coordinate of the voxel's lower left corner.
+   *\param to Real-world coordinate of the voxel's upper right corner.
+   *\return A non-zero value is returned if and only if the given location
    * lies within the model volume. If zero is returned, the location is outside
    * and all other output values (see parameters) are invalid.
    */
   inline bool FindVoxel( const Self::CoordinateVectorType& location, int *const idx, Types::Coordinate *const from, Types::Coordinate *const to ) const;
   
   /** Find a voxel in the volume.
-   *@param location Real-world coordinates of the location that is to be 
+   *\param location Real-world coordinates of the location that is to be 
    * found.
-   *@param idx This array is used to store the index components of the model
+   *\param idx This array is used to store the index components of the model
    * voxel containing the given location. Values range from 0 to 
    * ModelDims[dim-1].
-   *@return A non-zero value is returned if and only if the given location
+   *\return A non-zero value is returned if and only if the given location
    * lies within the model volume. If zero is returned, the location is outside
    * and all other output values (see parameters) are invalid.
    */
   inline bool FindVoxel( const Self::CoordinateVectorType& location, int *const idx ) const;
 
   /** Find a grid index inside or outside the volume.
-   *@param location Real-world coordinates of the location that is to be 
+   *\param location Real-world coordinates of the location that is to be 
    * found.
-   *@param idx This array is used to store the index components of the model
+   *\param idx This array is used to store the index components of the model
    * voxel containing the given location. Values range from 0 to 
    * ModelDims[dim-1].
    */
   inline void GetVoxelIndexNoBounds( const Self::CoordinateVectorType& location, int *const idx ) const;
 
   /** Find a voxel in the volume by fractional index.
-   *@param fracIndex Fractional 3D voxel index.
-   *@param idx Output: integer 3D voxel index.
-   *@param frac Output: fractional within-voxel location.
-   *@return True value is returned if and only if the given location lies
+   *\param fracIndex Fractional 3D voxel index.
+   *\param idx Output: integer 3D voxel index.
+   *\param frac Output: fractional within-voxel location.
+   *\return True value is returned if and only if the given location lies
    * within the model volume. If false is returned, the location is outside
    * and all other output values (see parameters) are invalid.
    */
@@ -338,8 +356,8 @@ public:
   }
 
   /** Get grid index of slice with highest coordinate smaller than given.
-   * @param dim specifies the dimension the location parameters refers to.
-   * @param location specifies the location in the range from 0 to Size[plane].
+   * @param axis The coordinate axis that the location parameters refers to.
+   * @param location The location along the selected coordinate axis in the range from 0 to Size[axis].
    */
   virtual int GetCoordIndex( const int axis, const Types::Coordinate location ) const 
   {
@@ -347,8 +365,8 @@ public:
   }
   
   /** Get grid index corresponding (as close as possible) to coordinate.
-   * @param dim specifies the dimension the location parameters refers to.
-   * @param location specifies the location in the range from 0 to Size[plane].
+   * @param axis The coordinate axis that the location parameters refers to.
+   * @param location The location along the selected coordinate axis in the range from 0 to Size[axis].
    */
   virtual int GetClosestCoordIndex( const int axis, const Types::Coordinate location ) const 
   {
@@ -370,9 +388,9 @@ public:
     return true;
   }
 
-  /** Get grid index corresponding to coordinate by truncation, not rounding..
-   * @param dim specifies the dimension the location parameters refers to.
-   * @param location specifies the location in the range from 0 to Size[plane].
+  /** Get grid index corresponding to coordinate by truncation, not rounding.
+   * @param axis The coordinate dimension that the location parameters refers to.
+   * @param location The location in the range from 0 to Size[axis].
    */
   virtual int GetTruncCoordIndex( const int axis, const Types::Coordinate location ) const 
   {
@@ -383,7 +401,8 @@ public:
   /** Get grid index corresponding to coordinate by truncation, not rounding.
    *\return True if given point is inside image, false if outside.
    */
-  virtual bool GetTruncGridPointIndex( const Self::CoordinateVectorType v, int *const xyz ) const 
+  virtual bool GetTruncGridPointIndex( const Self::CoordinateVectorType v /*!< Location to find in the grid. */, 
+				       int *const xyz /*!< Truncated grid point index (i.e., nearest grid point between location and grid coordinate origin. */ ) const 
   {
     for ( int dim = 0; dim < 3; ++dim )
       {
@@ -395,9 +414,9 @@ public:
   }
 
   /** Get a grid location in image coordinates.
-   *@param x,y,z The indices of the intended grid element with respect to the
+   *\param x,y,z The indices of the intended grid element with respect to the
    * three coordinate axes. Valid range is from 0 to Dims[...]-1.
-   *@return The location in image coordinates of the given grid element as a Self::CoordinateVectorType.
+   *\return The location in image coordinates of the given grid element as a Self::CoordinateVectorType.
    */
   virtual const Self::CoordinateVectorType GetGridLocation( const int x, const int y, const int z ) const 
   {
@@ -406,22 +425,29 @@ public:
   }
   
   /** Get a grid location in physical coordinates.
-   *@param idxX The index of the intended grid element with respect to the
+   *\param idxV The index of the intended grid element with respect to the
    * three coordinate axes. Valid range is from 0 to Dims[...]-1. Fractional coordinates are permitted.
-   *@return The location in image coordinates of the given grid element as a Self::CoordinateVectorType.
+   *\return The location in image coordinates of the given grid element as a Self::CoordinateVectorType.
    */
   virtual const Self::CoordinateVectorType IndexToPhysical( const Self::CoordinateVectorType& idxV ) const 
   {
-    const Self::CoordinateVectorType v( idxV );
-    return v * this->m_IndexToPhysicalMatrix;
+    return idxV * this->m_IndexToPhysicalMatrix;
+  }
+  
+  /** Get a grid index (fractional) corresponding to given physical coordinates.
+   *\return The grid index location coresponding to physical location.
+   */
+  virtual const Self::CoordinateVectorType PhysicalToIndex( const Self::CoordinateVectorType& physical ) const 
+  {
+    return physical * this->m_IndexToPhysicalMatrix.GetInverse();
   }
   
   /** Get a grid coordinate by continuous pixel index.
    * This function directly calculates the grid location from the volume's
    * grid deltas.
-   *@param idx The index of the intended grid element. 
+   *\param idx The index of the intended grid element. 
    * Valid range is from 0 to (Dims[0]*Dims[1]*Dims[2])-1.
-   *@return The location of the given grid element as a Self::CoordinateVectorType.
+   *\return The location of the given grid element as a Self::CoordinateVectorType.
    */
   virtual const Self::CoordinateVectorType GetGridLocation( const size_t idx ) const 
   {
@@ -449,7 +475,7 @@ public:
   }
 
   /** Calculate volume center.
-   *@return Returned is the center of the bounding box.
+   *\return Returned is the center of the bounding box.
    */
   Self::CoordinateVectorType GetCenterCropRegion() const 
   {
@@ -464,7 +490,7 @@ public:
   /** Return projection (e.g., MIP, sum) along one axis.
    * This function calls its equivalent in DataGrid and adds calibration
    * info (i.e., correct pixel sizes) to the resulting image.
-   *\NOTE The pixel size if taken from the size of the first grid element along
+   *\note The pixel size if taken from the size of the first grid element along
    * each axis -- non-uniform spacings will lead to incorrect results.
    */
   template<class TAccumulator>
@@ -503,7 +529,7 @@ public:
 
 protected:
   /** Create a physical copy of this object.
-   *@param copyData If true, the associated data array is also copied.
+   *\param copyData If true, the associated data array is also copied.
    */
   virtual Self* CloneVirtual( const bool copyData );
   virtual Self* CloneVirtual() const;

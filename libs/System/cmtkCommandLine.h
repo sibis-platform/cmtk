@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -888,9 +888,9 @@ public:
      * per value, plus a group parameter, which sets the variable based on the name of one of
      * the supported values.
      */
-    KeyToActionEnum( const Key& key, //!< Key: long and/or short command line option for this action.
-		     EnumGroupBase::SmartPtr keyToActionEnum, //!< The definition of the enumeration keys and values.
-		     const std::string& comment ) : //!< Command line help comment for this action.
+    KeyToActionEnum( const Key& key /*!< Key: long and/or short command line option for this action.*/,
+		     EnumGroupBase::SmartPtr keyToActionEnum /*!< The definition of the enumeration keys and values.*/,
+		     const std::string& comment /*!< Command line help comment for this action.*/ ) :
       KeyToAction( key, comment ),
       m_EnumGroup( keyToActionEnum )
     {}
@@ -1148,7 +1148,7 @@ public:
   }
 
   /** Write XML self description according to Slice3 execution model.
-   *@see 
+   *\see 
    */
   void WriteXML() const;
   
@@ -1190,9 +1190,9 @@ private:
   ProgramPropertiesMapType m_ProgramInfo;
 
   /// Add program info item to XML tree.
-  mxml_node_t* AddProgramInfoXML( mxml_node_t *const parent, //!< Parent node for new entry in XML tree.
-				  const ProgramProperties key, //!< Key code for program property.
-				  const char* name ) const; //!< Name of XML tag for this property.
+  mxml_node_t* AddProgramInfoXML( mxml_node_t *const parent /*!< Parent node for new entry in XML tree.*/,
+				  const ProgramProperties key /*!< Key code for program property.*/,
+				  const char* name /*!< Name of XML tag for this property.*/ ) const;
 
   /// Set default values for meta information.
   void SetDefaultInfo();

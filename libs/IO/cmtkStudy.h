@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -90,7 +90,7 @@ class Study
   cmtkGetSetMacro(UniformVolume::SmartPtr,Volume);
 
   /// Landmark list.
-  cmtkGetSetMacro(LandmarkList::SmartPtr,LandmarkList)
+  cmtkGetSetMacro(LandmarkList::SmartPtr,LandmarkList);
 
   /// Voxel dimensions of the volume image.
   DataGrid::IndexType m_Dims;
@@ -154,9 +154,10 @@ public:
   virtual void UpdateFromVolume();
 
   /** Read volume data.
-   *@param reRead If this is false, then the volume is only read if it has not
+   *\param reRead If this is false, then the volume is only read if it has not
    * been read before. Otherwise, it is re-read in any case.
-   *@return True if reading was successful; the "Volume" field has a pointer to
+   *\param orientation Optional three-letter anatomical image orientation.
+   *\return True if reading was successful; the "Volume" field has a pointer to
    * the resulting image volume.
    */
   virtual bool ReadVolume( const bool reRead = false, const char* orientation = NULL );
@@ -166,7 +167,7 @@ public:
    * parameter is NULL pointer), then a name is constructed from the file 
    * system path of this study.
    */
-  const char* SetMakeName( const char* name = NULL, const int suffix = 0 );
+  const char* SetMakeName( const char* name = NULL /*!< New study name */, const int suffix = 0 /*!< Unique numerical suffix to be added to study name if other studies with the same name exist. */ );
 
   /// Static study reader function.
   static Study* Read( const char* path );

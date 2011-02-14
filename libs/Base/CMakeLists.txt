@@ -1,7 +1,7 @@
 ##
 ##  Copyright 1997-2010 Torsten Rohlfing
 ##
-##  Copyright 2004-2010 SRI International
+##  Copyright 2004-2011 SRI International
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -60,6 +60,7 @@ SET(cmtkBase_SRCS
   cmtkImageOperationDistanceMap.cxx
   cmtkImageOperationDownsample.cxx
   cmtkImageOperationHistogramEqualization.cxx
+  cmtkImageOperationMapValues.cxx
   cmtkImageOperationMedianFilter.cxx
   cmtkImageOperationMedialSkeleton.cxx
   cmtkImageOperationScaleToRange.cxx
@@ -122,10 +123,10 @@ IF(CMTK_LIBRARY_PROPERTIES)
 ENDIF(CMTK_LIBRARY_PROPERTIES)
 
 INSTALL(TARGETS cmtkBase
-  RUNTIME DESTINATION bin COMPONENT runtime
-  LIBRARY DESTINATION lib COMPONENT runtime
-  ARCHIVE DESTINATION lib COMPONENT libraries)
+  RUNTIME DESTINATION ${CMTK_INSTALL_BIN_DIR} COMPONENT runtime
+  LIBRARY DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT runtime
+  ARCHIVE DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT libraries)
 
 FILE(GLOB files_h "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 FILE(GLOB files_txx "${CMAKE_CURRENT_SOURCE_DIR}/*.txx")
-INSTALL(FILES ${files_h} ${files_txx} DESTINATION include/cmtk/Base COMPONENT headers)
+INSTALL(FILES ${files_h} ${files_txx}  DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/cmtk/Base/ COMPONENT headers)
