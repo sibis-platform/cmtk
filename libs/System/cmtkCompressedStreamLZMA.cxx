@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -34,6 +34,9 @@
 
 #include <lzmadec.h>
 
+#include <System/cmtkConsole.h>
+#include <System/cmtkExitException.h>
+
 namespace
 cmtk
 {
@@ -46,7 +49,8 @@ CompressedStream::LZMA::LZMA( const char* filename )
   this->m_File = lzmadec_open( filename );
   if ( !this->m_File ) 
     {
-    throw 0;
+    StdErr << "ERROR: lzmadec_open() failed for file '" << filename << "'\n";
+    throw ExitException( 1 );
     }
 }
 
@@ -56,16 +60,12 @@ CompressedStream::LZMA::Close()
   lzmadec_close( this->m_File );
 }
 
-int
-CompressedStream::LZMA::Seek ( long int offset, int whence ) 
-{
-  return lzmadec_seek( this->m_File, offset, whence );
-}
-
 size_t
 CompressedStream::LZMA::Read ( void *data, size_t size, size_t count ) 
 {
-  return lzmadec_read( this->m_File, reinterpret_cast<uint8_t*>( data ), size * count ) / size;
+  const size_t result = lzmadec_read( this->m_File, reinterpret_cast<uint8_t*>( data ), size * count );
+  this->m_BytesRead += result;
+  return result / size;  
 }
 
 bool
@@ -75,10 +75,18 @@ CompressedStream::LZMA::Get ( char &c)
   if ( data != EOF ) 
     {
     c=(char) data;
+    ++this->m_BytesRead;
     return true;
     }
 
   return false;
+}
+
+void
+CompressedStream::LZMA::Rewind ()
+{
+  lzmadec_rewind( this->m_File );
+  this->CompressedStream::ReaderBase::Rewind();
 }
 
 int

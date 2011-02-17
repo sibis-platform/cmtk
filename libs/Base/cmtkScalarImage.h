@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2010 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -97,6 +97,7 @@ public:
   ScalarImage( const int dimsx, const int dimsy, const int numberOfFrames = 1 );
 
   /** Get ROI as sub-image.
+   *\param source The source image to copy an ROI from.
    *\param roiFrom The (x,y) pixel of the original image that will make up the
    * top left (0,0) pixel of this image.
    *\param roiTo The (x,y) pixel of the original image that will make up the
@@ -106,7 +107,7 @@ public:
    * cropped image. The cropped image dimension is therefore
    * (1+roiTo[0]-roiFrom[0],1+roiTo[0]-roiFrom[0]).
    */
-  ScalarImage( const ScalarImage& other, const int* roiFrom = NULL, const int* roiTo = NULL );
+  ScalarImage( const ScalarImage& source, const int* roiFrom = NULL, const int* roiTo = NULL );
 
   /** Get ROI as sub-image.
    */
@@ -251,7 +252,7 @@ public:
    */
   virtual void ApplyBinaryMask( const ScalarImage* maskImage, const bool invert = false );
 
-  /**@name Image filter operators.
+  /**\name Image filter operators.
    * These functions perform various filter operations on the image data. For
    * each filter, two functions are implemented: GetXXXFiltered and
    * ApplyXXXFilter. The former returns a pointer to a newly allocated pixel
@@ -263,7 +264,7 @@ public:
    */
   //@{
   /** Return median-filtered image data.
-   *@param range Field of view of the median operator.
+   *\param range Field of view of the median operator.
    */
   TypedArray::SmartPtr GetMedianFiltered( const byte range ) const;
 
@@ -275,7 +276,7 @@ public:
   }
   
   /** Return Gauss-filtered (smoothed) image data.
-   *@param stdDev Standard deviation of the smoothing kernel in world
+   *\param stdDev Standard deviation of the smoothing kernel in world
    * coordinates. This value is internally converted to the effective kernel
    * size in pixels.
    */
@@ -337,9 +338,9 @@ public:
   void AdjustToIsotropic( const Types::Coordinate pixelSize, const bool interpolate = false );
 
   /** Project 3D coordinate onto image plane.
-   *@param v Original coordinate.
-   *@param i Index of projected pixel in x direction.
-   *@param j Index of projected pixel in y direction.
+   *\param v Original coordinate.
+   *\param i Index of projected pixel in x direction.
+   *\param j Index of projected pixel in y direction.
    */
   void ProjectPixel( const Self::SpaceVectorType& v, int& i, int& j ) const;
   

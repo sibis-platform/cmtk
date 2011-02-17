@@ -1,6 +1,6 @@
 /*
 //
-//  Copyright 2010 SRI International
+//  Copyright 2010-2011 SRI International
 //
 //  Copyright 2010 Torsten Rohlfing
 //
@@ -39,7 +39,7 @@
 #include <System/cmtkSmartConstPtr.h>
 
 #include <algorithm>
-#include <fstream>
+#include <iostream>
 
 namespace
 cmtk
@@ -287,6 +287,22 @@ operator-( const FixedVector<NDIM,T>& lhs, const FixedVector<NDIM,T>& rhs )
   return FixedVector<NDIM,T>( lhs ) -= rhs;
 }
 
+/// Componentwise division operator.
+template<size_t NDIM,typename T>
+const FixedVector<NDIM,T>
+ComponentDivide( const FixedVector<NDIM,T>& lhs, const FixedVector<NDIM,T>& rhs )
+{
+  return FixedVector<NDIM,T>( lhs ) /= rhs;
+}
+
+/// Componentwise multiplication operator.
+template<size_t NDIM,typename T>
+const FixedVector<NDIM,T>
+ComponentMultiply( const FixedVector<NDIM,T>& lhs, const FixedVector<NDIM,T>& rhs )
+{
+  return FixedVector<NDIM,T>( lhs ) *= rhs;
+}
+
 /// Scalar product operator.
 template<size_t NDIM,typename T>
 T
@@ -311,16 +327,17 @@ operator*( const T2 lhs, const FixedVector<NDIM,T>& rhs )
 
 /// Stream input operator.
 template<size_t NDIM,typename T>
-std::ofstream& operator<<( std::ofstream& stream, const FixedVector<NDIM,T>& index )
+std::ostream& operator<<( std::ostream& stream, const FixedVector<NDIM,T>& index )
 {
   for ( size_t i = 0; i < NDIM; ++i )
-    stream << index[i];
+    stream << index[i] << " ";
+
   return stream;
 }
 
 /// Stream output operator.
 template<size_t NDIM,typename T>
-std::ifstream& operator>>( std::ifstream& stream, FixedVector<NDIM,T>& index )
+std::istream& operator>>( std::istream& stream, FixedVector<NDIM,T>& index )
 {
   for ( size_t i = 0; i < NDIM; ++i )
     stream >> index[i];

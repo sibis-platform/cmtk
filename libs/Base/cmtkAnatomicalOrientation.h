@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -68,7 +68,6 @@ public:
    *\param directions The image direction vectors. "directions[0]" is the 3-D vector of the in-plane x image
    * direction, "directions[1]" is in-plane y, and "directions[2]" is the vector from one plane origin to the
    * origin of the next plane.
-   *\param spacing Three-dimensional vector of pixel spacings; directions[i] needs to be divided by spacing[i] to obtain normalized vector (i=0,1,2).
    *\param spaceAxes Six-character string that defines the orientation of the underlying space. The first two characters
    * relate to the x coordinate, the second two to the y coordinate, and the final two to the z coordinate.
    */
@@ -94,8 +93,7 @@ public:
      * and returns the dimensions of that volume after the
      * reorientation described by this permutation matrix 
      *\param source Original array 
-     *\param target A three-element array to contain the
-     * permuted results.
+     *\return target A three-element array to contain the permuted results.
      */ 
     template<class T>
     const FixedVector<3,T> GetPermutedArray( const FixedVector<3,T>& source ) const
@@ -113,8 +111,8 @@ public:
     AffineXform::MatrixType GetPermutedMatrix( const AffineXform::MatrixType& inMatrix ) const;
     
     /** Get new point index from old point index.
-     *\param origPoint The input pixel index.
-     *\return The offset of the corresponding pixel in the reoriented volume.
+     *\param origPoint The input pixel index in the original image grid.
+     *\param newPoint The output pixel index in the reoriented image grid.
      */
     void GetReorientedIndex( const int* origPoint, int* newPoint ) const
     {

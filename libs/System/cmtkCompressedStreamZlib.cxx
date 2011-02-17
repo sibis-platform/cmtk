@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -56,8 +56,15 @@ CompressedStream::Zlib::Close()
   gzclose( this->m_GzFile );
 }
 
+void
+CompressedStream::Zlib::Rewind ()
+{
+  gzrewind( this->m_GzFile );
+  this->CompressedStream::ReaderBase::Rewind();
+}
+
 int
-CompressedStream::Zlib::Seek ( long int offset, int whence ) 
+CompressedStream::Zlib::Seek ( const long int offset, int whence ) 
 {
   return gzseek( this->m_GzFile, offset, whence );
 }
@@ -65,7 +72,9 @@ CompressedStream::Zlib::Seek ( long int offset, int whence )
 size_t
 CompressedStream::Zlib::Read ( void *data, size_t size, size_t count ) 
 {
-  return gzread( this->m_GzFile, data, size * count ) / size;
+  const size_t result = gzread( this->m_GzFile, data, size * count );
+  this->m_BytesRead += result;
+  return result / size;  
 }
 
 bool
@@ -75,6 +84,7 @@ CompressedStream::Zlib::Get ( char &c)
   if ( data != EOF ) 
     {
     c=(char) data;
+    ++this->m_BytesRead;
     return true;
     }
 
@@ -90,7 +100,7 @@ CompressedStream::Zlib::Tell () const
 bool
 CompressedStream::Zlib::Feof () const 
 {
-  return gzeof( this->m_GzFile );
+  return (gzeof( this->m_GzFile ) != 0);
 }
 
 } // namespace cmtk

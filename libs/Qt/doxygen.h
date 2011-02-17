@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -30,48 +30,6 @@
 //
 */
 
-#include <System/cmtkException.h>
-
-#include <cstdarg>
-#include <stdio.h>
-
-namespace
-cmtk
-{
-
-/** \addtogroup Base */
-//@{
-
-#define MESSAGE_BUFFER_SIZE 256
-
-static char ExceptionErrorMessageBuffer[MESSAGE_BUFFER_SIZE];
-
-Exception::Exception( const void *fromObject, const char *errorMsgFormat, ... )
-{
-  FromObject = fromObject;
-
-  va_list args;
-  va_start(args, errorMsgFormat);
-  vsnprintf( ExceptionErrorMessageBuffer, MESSAGE_BUFFER_SIZE, errorMsgFormat, args );
-  va_end(args);
-
-  ErrorMsg = ExceptionErrorMessageBuffer;
-}
-
-char* Exception::FormatErrorMsg( const char* format, ... )
-{
-  va_list args;
-  va_start(args, format);
-  vsnprintf( ExceptionErrorMessageBuffer, MESSAGE_BUFFER_SIZE, format, args );
-  va_end(args);
-  
-  return ExceptionErrorMessageBuffer;
-}
-
-Console& operator<<( Console& console, Exception e )
-{
-  console << e.what();
-  return console;
-}
-
-} // namespace cmtk
+/** \defgroup Qt cmtkQt Library
+ * This library provides classes to interface lower-level CMTK classes with the Qt toolkit.
+ */

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -60,10 +60,8 @@
 
 #if defined(_MSC_VER)
 #define CMTK_FILE_MODE "rb"
-#elif defined(__linux__)
-#define CMTK_FILE_MODE "r"
 #else
-#define CMTK_FILE_MODE "rb"
+#define CMTK_FILE_MODE "r"
 #endif
 
 namespace
@@ -109,15 +107,22 @@ public:
   /// Close current file stream.
   void Close();
   
+  /** Set filepointer to beginning of file.
+   */
+  void Rewind()
+  {
+    this->m_Reader->Rewind();
+  }
+
   /** Set filepointer.
    * If the object represents a pipe with on-the-fly decompression, only
    * the set mode "SEEK_CUR" is supported and will be simulated by successive
    * reading of 8kB data blocks from the pipe.
-   *@param offset Offset the file pointer is set to, depending on the value of
+   *\param offset Offset the file pointer is set to, depending on the value of
    * whence.
-   *@param whence File pointer set mode as defined for fseek.
+   *\param whence File pointer set mode as defined for fseek.
    */
-  int Seek ( long int offset, int whence )
+  int Seek ( const long int offset, int whence )
   {
     return this->m_Reader->Seek( offset, whence );
   }
@@ -163,11 +168,12 @@ private:
    * A suffix is appended to the desired filename, unless the name has
    * has already been given this suffix. Afterwards, a pipe through a
    * user-defined command is opened.
-   *@param filename The name of the file to read through the pipe.
-   *@param command The command to pipe the file through. This should be the
+   *\param filename The name of the file to read through the pipe.
+   *\param suffix Actual suffix of the file to be read through the pipe.
+   *\param command The command to pipe the file through. This should be the
    * name of a program that reads the file with the given name (referenced by
    * "%s" in the command string) and writes its output to stdout.
-   *@param suffix The file suffix corresponding to input files for the given
+   *\param compressedSuffix The file suffix corresponding to input files for the given
    * pipe command, e.g. ".gz" for gzip.
    */
   bool OpenDecompressionPipe ( const char* filename, const char* suffix, const char* command, const char* compressedSuffix );
@@ -199,18 +205,27 @@ private:
     /// Smart pointer to this class.
     typedef SmartPointer<Self> SmartPtr;
 
+    /// Default constructor.
+    ReaderBase() : m_BytesRead( 0 ) {}
+
     /// Close current file stream.
     virtual void Close() = 0;
+
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind()
+    {
+      this->m_BytesRead = 0;
+    }
     
     /** Set filepointer.
-      * If the object represents a pipe with on-the-fly decompression, only
-      * the set mode "SEEK_CUR" is supported and will be simulated by successive
-      * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
+      * This class implements a naive seek that optionally calls "this->Rewind()" (if
+      * "whence" is SEEK_SET, then reads "offset" bytes from the input to position
+      * read pointer.
+      *\param offset Offset the file pointer is set to, depending on the value of
       * whence.
-      *@param whence File pointer set mode as defined for fseek.
+      *\param whence File pointer set mode as defined for fseek.
       */
-    virtual int Seek ( long int offset, int whence ) = 0;
+    virtual int Seek ( const long int offset, int whence );
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count ) = 0;
@@ -223,6 +238,14 @@ private:
     
     /// Return 1 if and only if end of file reached.
     virtual bool Feof () const = 0;
+
+  private:
+    /// Block size for fake seek() operation.
+    static const size_t SeekBlockSize = 8192;
+
+  protected:
+    /// Count number of bytes read from file or pipe.
+    size_t m_BytesRead;
   };
 
   /// Class for uncompressed file-based reader engine.
@@ -242,15 +265,18 @@ private:
     /// Close current file stream.
     virtual void Close();
     
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind();
+    
     /** Set filepointer.
       * If the object represents a pipe with on-the-fly decompression, only
       * the set mode "SEEK_CUR" is supported and will be simulated by successive
       * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
+      *\param offset Offset the file pointer is set to, depending on the value of
       * whence.
-      *@param whence File pointer set mode as defined for fseek.
+      *\param whence File pointer set mode as defined for fseek.
       */
-    virtual int Seek ( long int offset, int whence );
+    virtual int Seek ( const long int offset, int whence );
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count );
@@ -286,15 +312,8 @@ private:
     /// Close current file stream.
     virtual void Close();
     
-    /** Set filepointer.
-      * If the object represents a pipe with on-the-fly decompression, only
-      * the set mode "SEEK_CUR" is supported and will be simulated by successive
-      * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
-      * whence.
-      *@param whence File pointer set mode as defined for fseek.
-      */
-    virtual int Seek ( long int offset, int whence );
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind();
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count );
@@ -309,15 +328,9 @@ private:
     virtual bool Feof () const;
 
   private:
-    /// Block size for seek() operation.
-    static const size_t BlockSize = 8192;
-
     /// File pointer.
     FILE* m_File;    
     
-    /// Count number of bytes read from file or pipe.
-    size_t m_BytesRead;
-
 #ifdef _MSC_VER
     /** Temporary filename.
    * On platforms where no on-the-fly decompression by via a pipe is possible
@@ -345,21 +358,24 @@ private:
     /// Close current file stream.
     virtual void Close();
     
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind();
+    
     /** Set filepointer.
       * If the object represents a pipe with on-the-fly decompression, only
       * the set mode "SEEK_CUR" is supported and will be simulated by successive
       * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
+      *\param offset Offset the file pointer is set to, depending on the value of
       * whence.
-      *@param whence File pointer set mode as defined for fseek.
+      *\param whence File pointer set mode as defined for fseek.
       */
-    virtual int Seek ( long int offset, int whence );
+    virtual int Seek ( const long int offset, int whence );
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count );
     
     /// Read a single character from the stream.
-    virtual bool Get ( char &c);
+    virtual bool Get ( char &c );
     
     /// Return number of bytes read from stream.
     virtual int Tell () const;
@@ -390,15 +406,8 @@ private:
     /// Close current file stream.
     virtual void Close();
     
-    /** Set filepointer.
-      * If the object represents a pipe with on-the-fly decompression, only
-      * the set mode "SEEK_CUR" is supported and will be simulated by successive
-      * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
-      * whence.
-      *@param whence File pointer set mode as defined for fseek.
-      */
-    virtual int Seek ( long int offset, int whence );
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind();
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count );
@@ -418,9 +427,6 @@ private:
 
     /// BZip2 error variable.
     int m_BzError;
-
-    /// Count number of bytes read from file or pipe.
-    size_t m_BytesRead;
   };
 #endif
 
@@ -442,15 +448,8 @@ private:
     /// Close current file stream.
     virtual void Close();
     
-    /** Set filepointer.
-      * If the object represents a pipe with on-the-fly decompression, only
-      * the set mode "SEEK_CUR" is supported and will be simulated by successive
-      * reading of 8kB data blocks from the pipe.
-      *@param offset Offset the file pointer is set to, depending on the value of
-      * whence.
-      *@param whence File pointer set mode as defined for fseek.
-      */
-    virtual int Seek ( long int offset, int whence );
+    /// Reset read pointer to beginning of stream.
+    virtual void Rewind();
     
     /// Read block of data.
     virtual size_t Read ( void *data, size_t size, size_t count );

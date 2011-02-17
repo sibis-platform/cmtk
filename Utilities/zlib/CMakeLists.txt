@@ -3,10 +3,6 @@ set(CMAKE_ALLOW_LOOSE_LOOP_CONSTRUCTS ON)
 
 project(cmtkZlib C)
 
-if(NOT DEFINED BUILD_SHARED_LIBS)
-    option(BUILD_SHARED_LIBS "Build a shared library form of zlib" ON)
-endif()
-
 include(CheckTypeSize)
 include(CheckFunctionExists)
 include(CheckIncludeFile)
@@ -81,6 +77,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/zconf.h.cmakein
 set(ZLIB_PUBLIC_HDRS
     ${CMAKE_CURRENT_BINARY_DIR}/zconf.h
     zlib.h
+    cmtk_zlib_mangle.h
 )
 set(ZLIB_PRIVATE_HDRS
     crc32.h
@@ -138,20 +135,12 @@ if(NOT CYGWIN)
     set_target_properties(cmtkZlib PROPERTIES VERSION ${ZLIB_FULL_VERSION})
 endif()
 
-if(UNIX)
-    # On unix-like platforms the library is almost always called libz
-   set_target_properties(cmtkZlib PROPERTIES OUTPUT_NAME z)
-elseif(BUILD_SHARED_LIBS AND WIN32)
-    # Creates zlib1.dll when building shared library version
-    set_target_properties(cmtkZlib PROPERTIES SUFFIX "1.dll")
-endif()
-
 if(NOT SKIP_INSTALL_LIBRARIES AND NOT SKIP_INSTALL_ALL )
     install(TARGETS cmtkZlib
-        RUNTIME DESTINATION bin
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib )
+      RUNTIME DESTINATION ${CMTK_INSTALL_BIN_DIR} COMPONENT runtime
+      LIBRARY DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT runtime
+      ARCHIVE DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT libraries)
 endif()
 if(NOT SKIP_INSTALL_HEADERS AND NOT SKIP_INSTALL_ALL )
-    install(FILES ${ZLIB_PUBLIC_HDRS} DESTINATION include)
+    install(FILES ${ZLIB_PUBLIC_HDRS} DESTINATION ${CMTK_INSTALL_INCLUDE_DIR} COMPONENT headers)
 endif()

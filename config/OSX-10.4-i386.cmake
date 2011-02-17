@@ -1,7 +1,7 @@
 ##
 ##  Copyright 2010 Greg Jefferis
 ##
-##  Copyright 2010 SRI International
+##  Copyright 2010-2011 SRI International
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -28,11 +28,21 @@
 ##  $LastChangedBy$
 ##
 
+SET(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type")
+
+# General settings
+SET(CMTK_SYSTEM_NAME "MacOSX-10.4" CACHE STRING "System name")
+SET(CMTK_SYSTEM_PROCESSOR "i686" CACHE STRING "System processor")
+
 # 32 bit for OS X >=10.4
 SET(CMAKE_OSX_ARCHITECTURES "i386" CACHE STRING "OS-X architectures")
 SET(CMAKE_OSX_DEPLOYMENT_TARGET "10.4" CACHE STRING "OS-X target")
-SET(CMAKE_OSX_SYSROOT "/Developer/SDKs/MacOSX10.4u.sdk" CACHE PATH "OS-X SDK")
+SET(CMAKE_OSX_SYSROOT "/Developer/SDKs/MacOSX10.5.sdk" CACHE PATH "OS-X SDK")
+
+# Use GCC 4.0 for 10.4 SDK
+SET(CMAKE_CXX_COMPILER "/usr/bin/g++-4.0" CACHE FILEPATH "C++ Compiler")
+SET(CMAKE_C_COMPILER "/usr/bin/gcc-4.0" CACHE FILEPATH "C Compiler")
 
 # Activate SSE support for floating point
-SET(CMAKE_CXX_FLAGS "-march=pentium4 -mmmx -msse -msse2 -mfpmath=sse" CACHE STRING "C compiler flags")
-SET(CMAKE_C_FLAGS ${CMAKE_CXX_FLAGS} CACHE STRING "C++ compiler flags")
+SET(CMAKE_CXX_FLAGS "-m32 -march=pentium4 -mmmx -msse -msse2 -mfpmath=sse" CACHE STRING "C++ compiler flags")
+SET(CMAKE_C_FLAGS ${CMAKE_CXX_FLAGS} CACHE STRING "C compiler flags")

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -30,9 +30,12 @@
 //
 */
 
-#include <System/cmtkCompressedStream.h>
+#include "cmtkCompressedStream.h"
 
 #include <bzlib.h>
+
+#include <System/cmtkConsole.h>
+#include <System/cmtkExitException.h>
 
 namespace
 cmtk
@@ -42,12 +45,12 @@ cmtk
 //@{
 
 CompressedStream::BZip2::BZip2( const char* filename ) 
-  : m_BytesRead( 0 )
 {
   this->m_BzFile = BZ2_bzopen( filename, CMTK_FILE_MODE );
   if ( !this->m_BzFile ) 
     {
-    throw 0;
+    StdErr << "ERROR: CompressedStream::BZip2 could not open file '" << filename << "'\n";
+    throw ExitException( 1 );
     }
 }
 
@@ -57,16 +60,24 @@ CompressedStream::BZip2::Close()
   BZ2_bzclose( this->m_BzFile );
 }
 
-int
-CompressedStream::BZip2::Seek ( long int offset, int whence ) 
+void
+CompressedStream::BZip2::Rewind() 
 {
-  return gzseek( this->m_BzFile, offset, whence );
+  StdErr << "CompressedStream::BZip2::Rewind() is not implemented\n";
+  throw ExitException( 1 );
 }
 
 size_t
 CompressedStream::BZip2::Read ( void *data, size_t size, size_t count ) 
 {
   const size_t bytesRead = BZ2_bzRead( &this->m_BzError, this->m_BzFile, data, size * count );
+
+  if ( this->m_BzError < 0 )
+    {
+    StdErr << "BZ2_bzRead() returned error " << this->m_BzError << "\n";
+    throw( ExitException( 1 ) );
+    }
+
   this->m_BytesRead += bytesRead;
   return bytesRead / size;
 }

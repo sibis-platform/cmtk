@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -126,6 +126,13 @@ CommandLine::Parse( const int argc, const char* argv[] ) throw( ExitException, S
       // not found?
       if ( !found ) 
 	{
+	// Check for "--version" special option, which prints the CMTK version that this tool is part of.
+	if ( !strcmp( this->ArgV[this->Index], "--version" ) ) 
+	  {
+	  StdOut << this->m_ProgramInfo[PRG_VERSN] << "\n";
+	  throw ExitException( 0 );
+	  }
+	
 	// Check for "--xml" special option, which produces self description according to Slicer execution model.
 	if ( !strcmp( this->ArgV[this->Index], "--xml" ) && !(this->m_Properties & PROPS_NOXML) ) 
 	  {
@@ -147,14 +154,14 @@ CommandLine::Parse( const int argc, const char* argv[] ) throw( ExitException, S
 	  throw ExitException( 0 );
 	  }
 	
-	// Check for "--echo" special option, which echoes the command line to stdout. This does not exit the program automatically.
+	// Check for "--echo" special option, which echoes the command line to stderr. This does not exit the program automatically.
 	if ( !strcmp( this->ArgV[this->Index], "--echo" ) ) 
 	  {
 	  for ( size_t i = 0; i < this->ArgC; ++i )
 	    {
-	    std::cout << this->ArgV[i] << " ";
+	    std::cerr << this->ArgV[i] << " ";
 	    }
-	  std::cout << std::endl;
+	  std::cerr << std::endl;
 	  found = true;
 	  }
 	
@@ -219,33 +226,33 @@ void
 CommandLine::PrintHelp
 () const
 {
-  const size_t lineWidth = StdErr.GetLineWidth();
+  const size_t lineWidth = StdOut.GetLineWidth();
 
   ProgramPropertiesMapType::const_iterator ppit = this->m_ProgramInfo.find(PRG_TITLE);
   if ( ppit != this->m_ProgramInfo.end() )
     {
-    StdErr << "TITLE:\n\n";
-    StdErr.FormatText( ppit->second, 5 ) << "\n";
+    StdOut << "TITLE:\n\n";
+    StdOut.FormatText( ppit->second, 5 ) << "\n";
     }
 
   ppit = this->m_ProgramInfo.find(PRG_DESCR);
   if ( ppit != this->m_ProgramInfo.end() )
     {
-    StdErr << "\nDESCRIPTION:\n\n";
-    StdErr.FormatText( ppit->second, 5 ) << "\n";
+    StdOut << "\nDESCRIPTION:\n\n";
+    StdOut.FormatText( ppit->second, 5 ) << "\n";
     }
 
   ppit = this->m_ProgramInfo.find(PRG_SYNTX);
   if ( ppit != this->m_ProgramInfo.end() )
     {
-    StdErr << "\nSYNTAX:\n\n";
-    StdErr.FormatText( ppit->second, 5 ) << "\n";
+    StdOut << "\nSYNTAX:\n\n";
+    StdOut.FormatText( ppit->second, 5 ) << "\n";
     }
   else
     {
     if ( this->m_NonOptionParameterList.size() || this->m_NonOptionParameterVectorList.size() )
       {
-      StdErr << "\nSYNTAX:\n\n";
+      StdOut << "\nSYNTAX:\n\n";
 
       std::ostringstream fmt;
       fmt << "[options] ";
@@ -257,16 +264,16 @@ CommandLine::PrintHelp
 	{
 	fmt << (*it)->m_Name << " ";
 	}
-      StdErr.FormatText( fmt.str(), 5, lineWidth );
+      StdOut.FormatText( fmt.str(), 5, lineWidth );
 
-      StdErr << "\n  where\n";
+      StdOut << "\n  where\n";
 
       const int indent = 20;
       for ( NonOptionParameterListType::const_iterator it = this->m_NonOptionParameterList.begin(); it != this->m_NonOptionParameterList.end(); ++it )
 	{
 	fmt.str("");
 
-	StdErr << "\n";
+	StdOut << "\n";
 	fmt << (*it)->m_Name << " = ";
 	if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
 	  fmt << "\n";
@@ -276,14 +283,14 @@ CommandLine::PrintHelp
 	    fmt << " ";
 	  }
 	fmt << (*it)->m_Comment;
-	StdErr.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
+	StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	}
 
       for ( NonOptionParameterVectorListType::const_iterator it = this->m_NonOptionParameterVectorList.begin(); it != this->m_NonOptionParameterVectorList.end(); ++it )
 	{
 	fmt.str("");
 	
-	StdErr << "\n";
+	StdOut << "\n";
 	fmt << (*it)->m_Name << " = ";
 	if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
 	  fmt << "\n";
@@ -293,12 +300,12 @@ CommandLine::PrintHelp
 	    fmt << " ";
 	  }
 	fmt << (*it)->m_Comment;
-	StdErr.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
+	StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	}
       }
     }
 
-  StdErr << "\nLIST OF SUPPORTED OPTIONS:\n\n";
+  StdOut << "\nLIST OF SUPPORTED OPTIONS:\n\n";
 
   for ( KeyActionGroupListType::const_iterator grp = this->m_KeyActionGroupList.begin(); grp != this->m_KeyActionGroupList.end(); ++grp )
     {
@@ -307,7 +314,7 @@ CommandLine::PrintHelp
     size_t indent = 0;
     if ( name != "MAIN" )
       {
-      StdErr << (*grp)->m_Description << "\n\n";
+      StdOut << (*grp)->m_Description << "\n\n";
       indent = 2;
       }
 
@@ -318,7 +325,7 @@ CommandLine::PrintHelp
       }
     }
   
-  StdErr << "\n";
+  StdOut << "\n";
 }
 
 void

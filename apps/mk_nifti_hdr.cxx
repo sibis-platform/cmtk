@@ -79,8 +79,10 @@ bool PutOffset = false;
 
 bool ResetCoordinates = false;
 
-const char* HdrFileName = "header.hdr";
+const char* HdrFileName = "header.nii";
 const char* ImportHdrFile = NULL;
+
+const char* Description = NULL;
 
 int 
 doMain( const int argc, const char* argv[] )
@@ -90,7 +92,7 @@ doMain( const int argc, const char* argv[] )
     cmtk::CommandLine cl;
     cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "Make NIFTI header file" );
     cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "Make header file according to NIFTI file format based on user-supplied parameters for geometry, data type, orientation, etc." );
-    cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] [output.hdr]" );
+    cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] [output.nii]" );
 
     typedef cmtk::CommandLine::Key Key;
     cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode." );
@@ -112,6 +114,7 @@ doMain( const int argc, const char* argv[] )
     cl.AddSwitch( Key( "attached" ), &DetachedHeader, false, "Create attached header for use in single-file images. Image data must be concatenated directly onto the created header file." );
     
     cl.AddOption( Key( 'I', "import" ), &ImportHdrFile, "Import data from given header file." );
+    cl.AddOption( Key( "description" ), &Description, "Set description string [max. 80 characters]" );
     
     cl.Parse( argc, argv );
 
@@ -237,6 +240,16 @@ doMain( const int argc, const char* argv[] )
 	header.bitpix = 8 * sizeof(double);
 	break;
       }
+    }
+
+  if ( Description )
+    {
+    if ( Verbose )
+      {
+      cmtk::StdErr << "Setting image description\n";
+      }
+    
+    strncpy( header.descrip, Description, 80 );
     }
 
 #ifdef _MSC_VER

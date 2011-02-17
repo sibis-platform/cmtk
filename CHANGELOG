@@ -1,3 +1,92 @@
+Release CMTK-1.6.1 (2011-02-17):
+
+(r2886) Fixed: crash in "fview" fusion viewer application due to incorrect
+    interface of class derived from QApplication.
+    (see http://lists.trolltech.com/qt-interest/2008-01/thread00570-0.html)
+(r2884) Added: all CMTK command line tools now support the "--version"
+    argument to print the CMTK version number.
+(r2878) Fixed: "--write-reformatted" option of "registration" tool was
+    broken. In some cases, the wrong image was used as the fixed image.
+(r2871) Fixed: pipe-based decompression was broken on MacOSX
+(r2869) Improved: "runcheck" tool is now more sensitive to stdlibc++ version.
+
+
+Release CMTK-1.6.0 (2011-02-01):
+
+(r2858) Added: "mk_phantom_3d" can now read MRS voxel location and size from
+    GE DICOM files and draw voxel in correct location, if image grid with matching
+    physical scanner coordinates is imported.
+(r2845) Improved: "volume_injection" and "volume_reconstruction" tools now
+    produce reconstructed images with physical space coordinates matching
+    those of the first input image.
+(r2829) Improved: various fixes related to packaging. Now uses non-default
+    installation prefix, renamed installation components, added missing RPM
+    fields.
+(r2818) Fixed: building using MacOSX SDK 10.4u now uses gcc version 4.0, which
+    works, unlike the default gcc-4.2 with this SDK version.
+(r2815) Added: CMTK build can now be configured to use bundled sqlite3
+    library, even when system library is available. This avoids problems with
+    multiple different versions of the library in different SDKs on MacOS.
+(r2815) Updated: bundled sqlite3 library has been updated to version 3.7.4.
+(r2805) Added: "convertx" can now apply mapping functions to replace image
+    values with other values or with padding data.
+(r2794) Improved: better default configurations for MacOS-X builds.
+(r2794) Fixed: packaging and installation directories.
+(r2772) Fixed: label combination by voting now supports up to 32768 labels
+    (was 256).
+(r2768) Removed: unused and redundant "probe_xform" and "average_grey"
+    applications. Use "gregxform" and "reformatx"/"average_images" instead.
+(r2765) Removed: largely unused and incomplete support for building a single
+    "cmtk" binary wrapper for all command line tools.
+(r2760) Removed: now-obsolete "convert" tool has been retired. Operations
+    still missing in "convertx" will be added as the need arises.
+(r2756) Added: "convertx" tool gained two more missing operations from
+    "convert", namely replace padded pixels and pixels with Inf/NaN values.
+(r2752) Improved: addressing all warnings reported by "doxygen", source code
+    documentation has been completed.
+(r2733) Removed: the "congeal", "groupwise_rmi", "congeal_warp", and
+    "groupwise_rmi_warp" tools have been removed. These are replaced by the
+    "groupwise_affine" and "groupwise_warp" tools introduced in the previous
+    release.
+
+
+Release CMTK-1.5.4 (2011-01-13):
+
+(r2714) Changed: all command line tools now default to writing output in NIFTI
+    format, not Analyze, if no output file name is given.
+(r2708) Added: new "groupwise_warp" tool for nonrigid groupwise registration
+    unites the "congeal_warp" and "groupwise_rmi-warp" tools, which will be
+    removed in the next release of CMTK.
+(r2705) Added: new "groupwise_affine" tool for affine groupwise registration
+    unites the "congeal" and "groupwise_rmi" tools, which will be removed in
+    the next release of CMTK.
+(r2695) Fixed: subtle and rare numerical problem leading to NAN values in
+    image-to-physical matrix read from Nifti files with quaternion-based
+    orientation.
+(r2684) Fixed: improved installation and packaging by fixing multiple problems
+    related to CMTK use files and scripts.
+(r2680) Improved: better naming, grouping, and documentation of "film",
+    "volume_injection", and "volume_reconstruction" command line options. Also
+    named equivalent options consistently between these tools.
+(r2664) Fixed: restricting "warpx" tool deformation to certain coordinate
+    directions was broken.
+
+
+Release CMTK-1.5.3 (2010-12-13):
+
+(r2652) Improved: CMTK can now be more flexibly configured to use bundled zlib
+    over existing system zlib. This is partially addressing Issue #5395, with
+    a patch provided by Kent Williams. This also fixes Issue #5382, because
+    we no longer depend on Darwin's broken system zlib.
+(r2629) Fixed: LZMA decompression was broken on i686 due to bug in
+    lzmadec_seek(). The decompression backend classes now use a common fake
+    "seek" implementation if seek is not supported by the low-level backend or
+    broken. 
+(r2613) Fixed: "dbtool" was warning of unused command line parameters.
+(r2611) Fixed: properly exit "fview" application with an exception when one of
+    the input images cannot be read.
+
+
 Release CMTK-1.5.2 (2010-12-06):
 
 (r2591) Fixed: previous release accidentally removed the ability of CMTK's

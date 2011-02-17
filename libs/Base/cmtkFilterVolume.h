@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -61,6 +61,7 @@ public:
    *\param width Width (standard deviation) of the Gaussian kernel.
    *\param radius Filter radius in multiples of the filter width. Outside the
    * radius (Euclidean distance) the filter is truncated.
+   *\param maskData Optional binary mask data array.
    *\return A newly allocated TypedArray object that can be used, for 
    * example, to replace the one held by the input image. The data type of the
    * array is identical to the input array.
@@ -80,10 +81,12 @@ public:
     const int windowRadius,
     const float beta = 0.5 );
 
-  /** Apply Torsaten Rohlfing's single-image intensity-consistent Gaussian filter.
+  /** Apply Torsten Rohlfing's single-image intensity-consistent Gaussian filter.
    *\param volume Input 3D image.
    *\param subjectData Pixel array of the individual grey image from this 
    * subject.
+   *\param maskData Optional binary mask data array.
+   *\param iFilterSigma Width (standard deviation of the Gaussian kernel.
    *\param filterWidth Width (standard deviation of the Gaussian kernel.
    *\param filterRadius Filter radius in multiples of the filter width. 
    * Outside the radius (Euclidean distance) the filter is truncated.
@@ -101,6 +104,7 @@ public:
    *\param subjectData Pixel array of the individual grey image from this 
    * subject.
    *\param averageData Pixel array of the population average grey image.
+   *\param maskData Optional binary mask data array.
    *\param imgList List of pixel arrays from matched 3D images. The consistency
    * between these pixel arrays determines the relative weights of the
    * otherwise Gaussian kernel. Consult Colin's NeuroImage (2003) paper for
@@ -127,6 +131,7 @@ public:
    * are two items in the list, which correspond to the time points between
    * which the Jacobian map in "volume" was computed.
    *\param averageData Pixel array of the population average grey image.
+   *\param maskData Optional binary mask data array.
    *\param imgList List of pixel arrays from matched 3D images. The consistency
    * between these pixel arrays determines the relative weights of the
    * otherwise Gaussian kernel. Consult Colin's NeuroImage (2003) paper for
@@ -172,12 +177,9 @@ private:
   static void GetCoupeBlock( CoupeBlock block, const TypedArray* data, const int* dims, const int x, const int y, const int z );
 
   /** Compute the NL-weighting factor between two blocks.
-   *\param data Data array from input 3D image.
-   *\param dims Dimensions of the input 3D image.
    *\param smoothingParam Smoothing parameter for the weighting function
    *\param centerBlock The block to be restored using NL-means
    *\param outerBlock A block to contribute to the restoration of centerBlock
-   *\param beta Smoothing adjustment parameter
    */
   static double ComputeCoupeWeight
   ( const Types::DataItem smoothingParam,
@@ -211,6 +213,7 @@ private:
  
   /** Process a window for NL-means accumulation.
    *\param NL Block in which to put the NL computation
+   *\param blockLocations UNDOCUMENTED
    *\param data Data array from input 3D image.
    *\param dims Dimensions of the input 3D image.
    *\param smoothingParam Smoothing parameter for the weighting function

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -108,6 +108,7 @@ public:
    * pixels of all targets in each dimension, and the minimum isotropic
    * pixel size.
    *
+   *\param targets The vector of target images for this groupwise registration.
    *\param downsample Downsampling factor. The voxel size in the template
    * image is increased by this factor.
    */
@@ -115,13 +116,12 @@ public:
 
   /** Create template grid based on geometry.
    */
-  virtual void CreateTemplateGrid( const DataGrid::IndexType& dims, const UniformVolume::CoordinateVectorType& deltas );
+  virtual void CreateTemplateGrid( const DataGrid::IndexType& dims /*!< Template grid dimensions */, const UniformVolume::CoordinateVectorType& deltas /*!< Template grid deltas (i.e., pixel size). */ );
 
   /** Set template grid.
-   *\param The template grid that defines size and resolution for the
-   *  implicit registration template.
    */
-  virtual void SetTemplateGrid( UniformVolume::SmartPtr& templateGrid, const int downsample = 1, const bool useTemplateData = false );
+  virtual void SetTemplateGrid( UniformVolume::SmartPtr& templateGrid /*!< The template grid that defines size and resolution for the implicit registration template. */, 
+				const int downsample = 1 /*!< Downsampling factor */, const bool useTemplateData = false /*!< Flag to use template data, not just grid */ );
 
   /** Retrieve the template grid.
    */
@@ -295,6 +295,7 @@ public:
 
   /** Get parameter stepping in milimeters.
    *\param idx Parameter index.
+   *\param mmStep Desired step length. This is typically used as a scalar factor for the default (1mm) step size.
    *\return Step of given parameter that corresponds to 1 mm effective motion.
    */
   virtual Types::Coordinate GetParamStep( const size_t idx, const Types::Coordinate mmStep = 1 ) const 
@@ -310,11 +311,6 @@ public:
       }
   }
   
-  /** Get parameter stepping in milimeters.
-   *\param idx Parameter index.
-   *\return Step of given parameter that corresponds to 1 mm effective motion.
-   */
-
   /** Return the functional's parameter vector dimension.
    * We assume that all transformations have the same number of parameters.
    * This is true for affine transformations.
@@ -472,7 +468,7 @@ protected:
    *  Sufficient memory (for as many pixels as there are in the template grid)
    *  must be allocated there.
    */
-  virtual void InterpolateImage( const size_t /*idx*/, byte* const /*destination*/ ) {} // cannot make this pure virtual because we need to instantiate for affine initialization
+  virtual void InterpolateImage( const size_t idx, byte* const destination ) { UNUSED(idx); UNUSED(destination); } // cannot make this pure virtual because we need to instantiate for affine initialization
 
   /// Vector of reformatted and rescaled image data.
   std::vector<byte*> m_Data;
