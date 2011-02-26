@@ -1,6 +1,6 @@
 /*
 //
-//  Copyright 2009-2010 SRI International
+//  Copyright 2009-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -40,7 +40,10 @@ namespace
 cmtk
 {
 
-/// Image operation: grid downsampling.
+/** \addtogroup Base */
+//@{
+
+/// Image operation: median filtering.
 class ImageOperationMedianFilter
 /// Inherit from image operation base class.
   : public ImageOperation
@@ -69,6 +72,8 @@ private:
   /// Downsampling radius in Z direction.
   int m_RadiusZ;
 };
+
+//@}
 
 } // namespace cmtk
 

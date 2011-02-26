@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -140,20 +140,17 @@ VolumeIO::Read( const char* path, const bool verbose )
   
   if ( verbose && volume ) 
     {
-    StdErr.printf( "%s\nRead %d x %d x %d voxels [%f x %f x %f mm total size].\n", path,
-		      volume->GetDims()[0], volume->GetDims()[1], volume->GetDims()[2],
-		      volume->Size[0], volume->Size[1], volume->Size[2] );
+    StdOut.printf( "%s\nRead %d x %d x %d voxels [%f x %f x %f mm total size].\n", path, volume->GetDims()[0], volume->GetDims()[1], volume->GetDims()[2], volume->Size[0], volume->Size[1], volume->Size[2] );
     
     const TypedArray* dataArray = volume->GetData();
     if ( dataArray ) 
       {
       const Types::DataItemRange range = dataArray->GetRange();
-      StdErr.printf( "Data type %s, range [%f .. %f]\n", DataTypeName[ dataArray->GetType() ],
-		     static_cast<float>( range.m_LowerBound ), static_cast<float>( range.m_UpperBound ) );
+      StdOut.printf( "Data type %s, range [%f .. %f]\n", DataTypeName[ dataArray->GetType() ], static_cast<float>( range.m_LowerBound ), static_cast<float>( range.m_UpperBound ) );
       } 
     else
       {
-      StdErr << "Image does not contain valid data.\n";
+      StdOut << "Image does not contain valid data.\n";
       }
     }
 
@@ -195,9 +192,7 @@ VolumeIO::ReadGrid( const char* path, const bool verbose )
   
   if ( verbose && volume ) 
     {
-    StdErr.printf( "%s\nRead %d x %d x %d voxels [%f x %f x %f mm total size].\n", path,
-		      volume->GetDims()[0], volume->GetDims()[1], volume->GetDims()[2],
-		      volume->Size[0], volume->Size[1], volume->Size[2] );
+    StdOut.printf( "%s\nRead %d x %d x %d voxels [%f x %f x %f mm total size].\n", path, volume->GetDims()[0], volume->GetDims()[1], volume->GetDims()[2], volume->Size[0], volume->Size[1], volume->Size[2] );
     }
   
   if ( volume )
@@ -228,7 +223,7 @@ VolumeIO
       {
       if ( verbose )
 	{
-	StdErr << "INFO: reorienting image from '" << orientationOriginal << "' to '" << orientation << "'\n";
+	StdOut << "INFO: reorienting image from '" << orientationOriginal << "' to '" << orientation << "'\n";
 	}
       
       return volume->GetReoriented( orientation );
@@ -258,7 +253,7 @@ VolumeIO
       {
       if ( verbose )
 	{
-	StdErr << "INFO: reorienting image from '" << orientationOriginal << "' to '" << orientation << "'\n";
+	StdOut << "INFO: reorienting image from '" << orientationOriginal << "' to '" << orientation << "'\n";
 	}
       
       return volume->GetReoriented( orientation );
@@ -365,6 +360,11 @@ void
 VolumeIO::Write
 ( const UniformVolume& volume, const FileFormatID format, const char* path, const bool verbose )
 {
+  if ( verbose ) 
+    {
+    StdOut.printf( "%s\nWriting %d x %d x %d voxels [%f x %f x %f mm total size].\n", path, volume.GetDims()[0], volume.GetDims()[1], volume.GetDims()[2], volume.Size[0], volume.Size[1], volume.Size[2] );
+    }
+  
   const TypedArray *data = volume.GetData();
   if ( data == NULL ) return;
 

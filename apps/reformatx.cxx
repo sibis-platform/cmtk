@@ -251,7 +251,7 @@ ReformatPullback()
 
     if ( Verbose )
       {
-      cmtk::StdErr << "INFO: setting reference image offset to " << TargetImageOffset[0] << "/" << TargetImageOffset[1] << "/" << TargetImageOffset[2] << "\n";
+      cmtk::StdOut << "INFO: setting reference image offset to " << TargetImageOffset[0] << "/" << TargetImageOffset[1] << "/" << TargetImageOffset[2] << "\n";
       }
     }
   
@@ -261,7 +261,7 @@ ReformatPullback()
     
     if ( Verbose )
       {
-      cmtk::StdErr << "INFO: setting reference image offset to " << TargetImageOffset[0] << "/" << TargetImageOffset[1] << "/" << TargetImageOffset[2] << "\n";
+      cmtk::StdOut << "INFO: setting reference image offset to " << TargetImageOffset[0] << "/" << TargetImageOffset[1] << "/" << TargetImageOffset[2] << "\n";
       }
     }
   
@@ -296,7 +296,7 @@ ReformatPullback()
   else
     {
     if ( Verbose )
-      cmtk::StdErr << "INFO: Using target data as binary mask.\n";
+      cmtk::StdOut << "INFO: Using target data as binary mask.\n";
     }
   
   cmtk::ProgressConsole progressIndicator;
@@ -474,6 +474,7 @@ doMain( const int argc, const char* argv[] )
     typeGroup->AddSwitch( Key( "short" ), cmtk::TYPE_SHORT, "16 bits, signed" );
     typeGroup->AddSwitch( Key( "ushort" ), cmtk::TYPE_USHORT, "16 bits, unsigned" );
     typeGroup->AddSwitch( Key( "int" ), cmtk::TYPE_INT, "32 bits signed" );
+    typeGroup->AddSwitch( Key( "uint" ), cmtk::TYPE_UINT, "32 bits unsigned" );
     typeGroup->AddSwitch( Key( "float" ), cmtk::TYPE_FLOAT, "32 bits floating point" );
     typeGroup->AddSwitch( Key( "double" ), cmtk::TYPE_DOUBLE, "64 bits floating point\n" );
 

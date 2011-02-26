@@ -56,6 +56,10 @@
 
 #include <algorithm>
 
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
+
 #ifndef _SC_NPROCESSORS_ONLN
 #  ifdef _SC_NPROC_ONLN
 #    define _SC_NPROCESSORS_ONLN _SC_NPROC_ONLN
@@ -186,6 +190,15 @@ Threads::GetNumberOfProcessors()
 #endif
 }
 
+
+#ifdef CMTK_USE_GCD
+void
+Threads::RunThreads
+( ThreadFunction threadCall, const unsigned numberOfThreads, void *const parameters, const size_t parameterSize )
+{
+  dispatch_apply( numberOfThreads, dispatch_get_global_queue(0, 0), ^(size_t i) { threadCall( ((char*)parameters)+i*parameterSize ); } );
+}
+#else
 void
 Threads::RunThreads
 ( ThreadFunction threadCall, const unsigned numberOfThreads, void *const parameters, const size_t parameterSize )
@@ -277,6 +290,7 @@ Threads::RunThreads
   omp_set_num_threads( GetNumberOfThreads() );
 #endif
 }
+#endif // CMTK_USE_GCD
 
 void
 Threads::CheckEnvironment()
