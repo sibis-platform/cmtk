@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -43,7 +43,9 @@
 
 #include <queue>
 
-bool Verbose = false;
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
 
 typedef std::deque< std::pair<cmtk::Xform::SmartPtr,cmtk::UniformVolume::SmartPtr> > XVQueue;
 XVQueue XformVolumeList;
@@ -62,14 +64,12 @@ doMain( const int argc, const char* argv[] )
     cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] reference xform0 atlas0 [xform1 atlas1 ...]" );
 
     typedef cmtk::CommandLine::Key Key;
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode" );
-
     cl.AddOption( Key( 'o', "output" ), &OutputImagePath, "Output image path" );
 
     cl.Parse( argc, argv );
     
     const char* refImagePath = cl.GetNext();
-    ReferenceImage = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadGridOriented( refImagePath, Verbose ) );
+    ReferenceImage = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadGridOriented( refImagePath ) );
     if ( !ReferenceImage )
       {
       cmtk::StdErr << "ERROR: cannot read reference volume " << refImagePath << "\n";
@@ -80,14 +80,14 @@ doMain( const int argc, const char* argv[] )
     const char* nextVolume = cl.GetNext();
     while ( nextXform && nextVolume )
       {
-      cmtk::Xform::SmartPtr xform( cmtk::XformIO::Read( nextXform, Verbose ) );
+      cmtk::Xform::SmartPtr xform( cmtk::XformIO::Read( nextXform ) );
       if ( !xform )
 	{
 	cmtk::StdErr << "ERROR: cannot read transformation " << nextXform << "\n";
 	throw cmtk::ExitException( 1 );
 	}
 
-      cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( nextVolume, Verbose ) );
+      cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( nextVolume ) );
       if ( !volume )
 	{
 	cmtk::StdErr << "ERROR: cannot read volume " << nextVolume << "\n";
@@ -107,11 +107,19 @@ doMain( const int argc, const char* argv[] )
     }
 
   cmtk::TypedArray::SmartPtr result( cmtk::TypedArray::Create( cmtk::TYPE_SHORT, ReferenceImage->GetNumberOfPixels() ) );
+  short* resultPtr = static_cast<short*>( result->GetDataPtr() );
 
   const cmtk::DataGrid::IndexType& dims = ReferenceImage->GetDims();
   cmtk::Progress::Begin( 0, dims[2], 1, "Label image averaging" );
+
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( dims[2] );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t z = stride.From( b ); z < stride.To( b ); ++z )
+#else
 #pragma omp parallel for
   for ( int z = 0; z < dims[2]; ++z )
+#endif
     {
     cmtk::Progress::SetProgress( z );
     size_t offset = z * dims[0] * dims[1];
@@ -155,14 +163,17 @@ doMain( const int argc, const char* argv[] )
 	    }
 	  }
 
-	result->Set( maxLabel, offset );
+	resultPtr[offset] = maxLabel; // need to access array via direct ptr to work around GCD bug
 	}  
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
   cmtk::Progress::Done();
 
   ReferenceImage->SetData( result );
 
-  cmtk::VolumeIO::Write( *ReferenceImage, OutputImagePath, Verbose );
+  cmtk::VolumeIO::Write( *ReferenceImage, OutputImagePath );
   return 0;
 }
 

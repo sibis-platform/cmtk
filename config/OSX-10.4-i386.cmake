@@ -46,3 +46,7 @@ SET(CMAKE_C_COMPILER "/usr/bin/gcc-4.0" CACHE FILEPATH "C Compiler")
 # Activate SSE support for floating point
 SET(CMAKE_CXX_FLAGS "-m32 -march=pentium4 -mmmx -msse -msse2 -mfpmath=sse" CACHE STRING "C++ compiler flags")
 SET(CMAKE_C_FLAGS ${CMAKE_CXX_FLAGS} CACHE STRING "C compiler flags")
+
+# Disable Grand Central Dispatch as it is broken with C++ in 10.4 SDK
+SET(CMTK_USE_GCD OFF CACHE BOOL "Use Grand Central Dispatch")
+SET(CMTK_USE_OPENMP OFF CACHE BOOL "Use OpenMP for parallelization" )

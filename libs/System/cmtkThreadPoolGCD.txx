@@ -1,6 +1,8 @@
 /*
 //
-//  Copyright 2009-2010 SRI International
+//  Copyright 1997-2009 Torsten Rohlfing
+//
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -28,28 +30,18 @@
 //
 */
 
-#include "cmtkImageOperationMedianFilter.h"
+#include <System/cmtkConsole.h>
 
+template<class TParam> 
 void
-cmtk::ImageOperationMedianFilter
-::New( const char* arg )
+cmtk::ThreadPoolGCD::Run
+( const Self::TaskFunction taskFunction, std::vector<TParam>& taskParameters, const size_t numberOfTasksOverride )
 {
-  int radiusX = 1;
-  int radiusY = 1;
-  int radiusZ = 1;
-  
-  const size_t nRadii = sscanf( arg, "%d,%d,%d", &radiusX, &radiusY, &radiusZ );
-  if ( nRadii == 1 )
+  std::vector<void*> taskArgPtr( taskParameters.size() );
+  for ( size_t i = 0; i < taskParameters.size(); ++i )
     {
-    radiusZ = radiusY = radiusX;
+    taskArgPtr[i] = &taskParameters[i];
     }
-  else
-    {
-    if ( nRadii != 3 )
-      {
-      cmtk::StdErr << "ERROR: downsampling radii must either be three integers, x,y,z, or a single integer\n";
-      exit( 1 );
-      }
-    }
-  ImageOperation::m_ImageOperationList.push_back( SmartPtr( new ImageOperationMedianFilter( radiusX, radiusY, radiusZ ) ) );
+
+  this->Dispatch( taskFunction, taskArgPtr, numberOfTasksOverride );
 }

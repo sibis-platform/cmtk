@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -73,8 +73,12 @@ public:
   /// The underlying raw pointer type.
   typedef T* PointerType;
 
-  /// Null object.
-  static Self Null;
+  /// Reference to static null object.
+  static Self& Null()
+  {
+    static Self null;
+    return null;
+  }
   
   /** Default constructor.
    */
@@ -130,8 +134,6 @@ private:
   /// Make all template instances friends for easy type casting.
   template<class T2> friend class SmartPointer;
 };
-
-template<typename T> SmartPointer<T> SmartPointer<T>::Null;
 
 //@}
 

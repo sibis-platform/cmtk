@@ -1,9 +1,23 @@
-Release CMTK-1.6.2:
+Release CMTK-1.7.0:
 
+(r3031) Fixed: problem with instantiation of static smart pointer "NULL"
+    object led to crashes on MacOS-X platform. This has been fixed.
+(r3031) Fixed: linking errors when building shared libraries on MacOS, caused
+    by missing library dependencies.
+(r3003) Improved: CMTK now employs a toolkit-wide, centralized, fine-grain
+    framework for diagnostic outputs of user-defined detail level. Every
+    command line tool supports the new "--verbose-level" option; output
+    previously generated using the deprecated "--verbose" option is at level
+    "1" and can thus be enabled by "--verbose-level 1".
+(r2974) Added: initial support for Grand Central Dispatch, including GCD-based
+    backend for thread pool parallel model.
+(r2919) Added: regional image filters, such as mean, variance, and third
+    moment added to "convertx" tool.
 (r2908) Changed: "--verbose" output now written to standard output, not
     standard error (Issue #5496).
 (r2905) Added: "reformatx" and "convertx" tools now support "unsigned int"
     pixel data type for output files (Issue #5497).
+
 
 Release CMTK-1.6.1 (2011-02-17):
 

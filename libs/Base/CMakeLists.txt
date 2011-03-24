@@ -43,6 +43,7 @@ SET(cmtkBase_SRCS
   cmtkDataGrid_Crop.cxx
   cmtkDataGridFilter.cxx
   cmtkDataGridConnectedComponents.cxx
+  cmtkDataGridLocalCorrelation.cxx
   cmtkDataGridMorphologicalOperators.cxx
   cmtkDataTypeTraits.cxx
   cmtkDeformationField.cxx
@@ -61,7 +62,7 @@ SET(cmtkBase_SRCS
   cmtkImageOperationDownsample.cxx
   cmtkImageOperationHistogramEqualization.cxx
   cmtkImageOperationMapValues.cxx
-  cmtkImageOperationMedianFilter.cxx
+  cmtkImageOperationRegionFilter.cxx
   cmtkImageOperationMedialSkeleton.cxx
   cmtkImageOperationScaleToRange.cxx
   cmtkImageOperationThreshold.cxx

@@ -41,8 +41,8 @@ SET(CMAKE_OVERRIDE_COMPILER_MISMATCH 1)
 
 PROJECT(CMTK)
 SET(CMTK_VERSION_MAJOR "1")
-SET(CMTK_VERSION_MINOR "6")
-SET(CMTK_VERSION_PATCH "2svn")
+SET(CMTK_VERSION_MINOR "7")
+SET(CMTK_VERSION_PATCH "0svn")
 
 SET(CMTK_VERSION_STRING "${CMTK_VERSION_MAJOR}.${CMTK_VERSION_MINOR}.${CMTK_VERSION_PATCH}")
 
@@ -266,7 +266,6 @@ ENDIF (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRL
 CHECK_INCLUDE_FILES(dispatch/dispatch.h GCD_FOUND)
 IF(GCD_FOUND)
   OPTION(CMTK_USE_GCD "Use Grand Central Dispatch for SMP parallelism with system-level load balancing" ON)
-  MARK_AS_ADVANCED(CMTK_USE_GCD)
   
   IF(NOT CMTK_BUILD_SMP)
     SET(CMTK_USE_GCD OFF)
@@ -385,14 +384,6 @@ MARK_AS_ADVANCED(CMTK_NUMERICS_DOUBLE)
 #-----------------------------------------------------------------------------
 # Add an option to use or not use zlib library
 
-# clear cache if configured to use cmtkZlib with a previous, broken CMake file
-IF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
-  MESSAGE( STATUS "Clearing invalid zlib configuration" )
-  SET(ZLIB_LIBRARY NOTFOUND CACHE STRING "" FORCE)
-  SET(ZLIB_INCLUDE_DIR NOTFOUND CACHE STRING "" FORCE)
-  SET(ZCONF_INCLUDE_DIR "" CACHE STRING "" FORCE)
-ENDIF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
-
 OPTION(CMTK_BUILD_ZLIB "Build bundled zlib library, even if system zlib exists" OFF)
 FIND_PACKAGE(ZLIB)
 IF(CMTK_BUILD_ZLIB)
@@ -465,7 +456,7 @@ IF(CMTK_USE_DCMTK)
   SET(DCMTK_BINARY_ROOT ${CMAKE_CURRENT_BINARY_DIR}/Utilities/dcmtk)
   SET(DCMTK_INCLUDE_DIR "${DCMTK_SOURCE_ROOT}")
   SET(DCMTK_INCLUDE_DIRS "${DCMTK_BINARY_ROOT};${DCMTK_INCLUDE_DIR};${DCMTK_INCLUDE_DIR}/dcmtk/dcmjpeg;${DCMTK_INCLUDE_DIR}/dcmtk/dcmimage;${DCMTK_INCLUDE_DIR}/dcmtk/dcmimgle;${DCMTK_INCLUDE_DIR}/dcmtk/dcmdata;${DCMTK_INCLUDE_DIR}/dcmtk/ofstd")
-  SET(DCMTK_LIBRARIES "D4CMTK")
+  SET(DCMTK_LIBRARIES "D4CMTK" CACHE INTERNAL "The bundled DCMTK library.")
   SET(CMAKE_DCMDICTPATH ${DCMTK_SOURCE_ROOT})
   
   ADD_DEFINITIONS(-DCMTK_HAVE_DCMTK)
@@ -518,8 +509,8 @@ OPTION(CMTK_BUILD_NRRD "Build NrrdIO library for NRRD import/export" ON)
 
 IF(CMTK_BUILD_NRRD)
   ADD_DEFINITIONS(-DCMTK_BUILD_NRRD -DTEEM_ZLIB)
-  SET(NRRD_LIBRARIES "NrrdIO")
-  SET(NRRD_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/NrrdIO)
+  SET(NRRD_LIBRARIES "NrrdIO" CACHE INTERNAL "The library name for the NrrdIO library")
+  SET(NRRD_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/NrrdIO CACHE PATH "Headers for NrrdIO library are here")
 ENDIF(CMTK_BUILD_NRRD)
 
 #-----------------------------------------------------------------------------
@@ -532,10 +523,6 @@ INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/cmtkConfigureCPack.cmake)
 # Configure bundled utilities.
 
 ADD_SUBDIRECTORY(Utilities)
-
-SET(MXML_LIBRARIES "mxml")
-SET(MXML_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/mxml")
-
 
 #-----------------------------------------------------------------------------
 # Add an option to enable or disable QT support and GUI applications
@@ -601,7 +588,7 @@ LINK_DIRECTORIES(
   ${CMAKE_CURRENT_BINARY_DIR} ${DCMTK_LIBRARY_DIR}
   )
 
-SET(CMTK_SYSTEM_LIBRARIES ${DCMTK_LIBRARIES} ${DCMTK_LIBRARIES_EXTRA} ${NRRD_LIBRARIES} ${MXML_LIBRARIES} ${ZLIB_LIBRARIES} ${CMAKE_THREAD_LIBS})
+SET(CMTK_SYSTEM_LIBRARIES ${CMAKE_THREAD_LIBS})
 
 #-----------------------------------------------------------------------------
 # Dispatch the build into the proper subdirectories.

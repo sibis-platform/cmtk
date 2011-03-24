@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -61,11 +61,10 @@ class Console :
 {
 public:
   /// Constructor.
-  Console( std::ostream& stream ) 
-    : m_Stream( stream )
+  Console( std::ostream* stream ) 
+    : m_StreamP( stream )
   { 
     this->IndentLevel = 0; 
-    this->DebugLevel = 0; 
 #ifdef CMTK_BUILD_MPI
     this->m_RankMPI = -1;
 #endif
@@ -75,11 +74,10 @@ public:
   size_t GetLineWidth() const;
 
   /// Format text with line breaks etc.
-  Console& FormatText( const std::string& text, //!< The text to format with line breaks.
-		       const size_t margin = 0, //!< Left margin: this many space characters are printed at the beginning of each line.
-		       const size_t width = 0, //<! Line width including margin. Default: determine based on terminal width, or default to 80 if that fails.
-		       const int firstLine = 0 //!< Relative indent of first line, i.e., firstLine = -margin means no indentation of first line.
-    );
+  Console& FormatText( const std::string& text /*!< The text to format with line breaks.*/,
+		       const size_t margin = 0 /*!< Left margin: this many space characters are printed at the beginning of each line.*/,
+		       const size_t width = 0 /*<! Line width including margin. Default: determine based on terminal width, or default to 80 if that fails.*/,
+		       const int firstLine = 0 /*!< Relative indent of first line, i.e., firstLine = -margin means no indentation of first line.*/ );
 
   /// Formatted output.
   void printf ( const char* format, ... );
@@ -87,8 +85,11 @@ public:
   /// Flush output stream.
   void flush() 
   { 
-    LockingPtr<std::ostream> pStream( this->m_Stream, this->m_MutexLock );
-    pStream->flush(); 
+    if ( this->m_StreamP )
+      {
+      LockingPtr<std::ostream> pStream( *this->m_StreamP, this->m_MutexLock );
+      pStream->flush();
+      }
   }
 
   /// Output stream operator.
@@ -100,8 +101,11 @@ public:
     if ( this->m_RankMPI < 0 ) this->m_RankMPI = MPI::COMM_WORLD.Get_rank();
     if ( this->m_RankMPI ) return *this;
 #endif
-    LockingPtr<std::ostream> pStream( this->m_Stream, this->m_MutexLock );
-    this->m_Stream << data; 
+    if ( this->m_StreamP )
+      {
+      LockingPtr<std::ostream> pStream( *this->m_StreamP, this->m_MutexLock );
+      *pStream << data; 
+      }
     return *this; 
   }
 
@@ -113,7 +117,7 @@ public:
 
 private:
   /// The system stream that we're attaching to.
-  std::ostream& m_Stream;
+  std::ostream* m_StreamP;
   
   /// Indentiation level.
   size_t IndentLevel;
@@ -121,9 +125,6 @@ private:
   /// Perform indentation.
   void Indent( size_t level = 0 );
   
-  /// Indentiation level.
-  int DebugLevel;
-
   /// Mutex lock for thread safety.
   MutexLock m_MutexLock;
 
@@ -138,6 +139,9 @@ extern Console StdErr;
 
 /// Standard output for the library.
 extern Console StdOut;
+
+/// Standard output for the library.
+extern Console StdNull;
 
 //@}
 

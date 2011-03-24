@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -127,14 +127,6 @@ FilterVolume::GaussianFilter
   Progress::Done();
 
   return filtered;
-}
-
-void 
-printBlock
-( Types::DataItem block[COUPE_BLOCK_SIZE] )
-{
-  for ( int i = 0; i < COUPE_BLOCK_SIZE; i++ )
-    std::cout << block[i] << "   ";
 }
 
 TypedArray::SmartPtr
@@ -535,6 +527,32 @@ FilterVolume::StudholmeFilter
   Progress::Done();
   
   return filtered;
+}
+
+Types::DataItem
+FilterVolume::Mean
+( TypedArray::SmartPtr items, const int numItems )
+{
+  Types::DataItem sum = 0.0;
+  Types::DataItem curItem;
+  for ( int i = 0; i < numItems; i++ ) {
+    items->Get(curItem, i);
+    sum += curItem;
+  }
+  return sum / numItems;
+}
+
+Types::DataItem
+FilterVolume::Variance
+( TypedArray::SmartPtr items, const int numItems, const Types::DataItem mean )
+{
+  Types::DataItem sum = 0.0;
+  Types::DataItem curItem;
+  for ( int i = 0; i < numItems; i++ ) {
+    items->Get(curItem, i);
+    sum += pow( curItem - mean, 2 );
+  }
+  return sum / numItems;
 }
 
 } // namespace cmtk

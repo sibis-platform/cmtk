@@ -1,7 +1,7 @@
 ##
 ##  Copyright 2004-2011 SRI International
 ##
-##  Copyright 1997-2010 Torsten Rohlfing
+##  Copyright 1997-2011 Torsten Rohlfing
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -192,6 +192,11 @@ IF(NOT CMTK_USE_MPI)
     convertxMedianFilter1
     convertxMedianFilter2
     convertxMedianFilterXYZ
+    convertxMeanFilter
+    convertxVarianceFilter
+    convertxThirdMomentFilter
+    convertxStandardDeviationFilter
+    convertxSmoothnessFilter
     convertxNiftiToAnalyze
     convertxAnalyzeToNifti
     convertxAnalyzeToNiftiRAS
@@ -557,7 +562,9 @@ IF(NOT CMTK_USE_MPI)
     statisticsGreyMask 
     statisticsGreyMultiMask
     statisticsMaskMismatch
-    statisticsLabels)
+    statisticsLabels
+    statisticsLabelsAllUpToHi
+    statisticsLabelsAllUpToLo)
 
   # ==========================================
   # Tests for "ttest" tool

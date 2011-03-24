@@ -298,15 +298,13 @@ public:
     virtual void Evaluate( const size_t argc, const char* argv[], size_t& index ) = 0;
 
     /// Virtual function that returns an XML tree describing this option.
-    virtual mxml_node_t* MakeXML( mxml_node_t *const parent //!< Parent in the XML tree for the new node.
-      ) const = 0;
+    virtual mxml_node_t* MakeXML( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/ ) const = 0;
 
     /// Virtual function returns a string that describes the parameter type associated with this option (derived classes only)
     virtual std::string GetParamTypeString() const { return ""; }
 
     /// Format additional help information.
-    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt //!< Stream that the additional help information is formatted into
-      ) const
+    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt /*!< Stream that the additional help information is formatted into*/ ) const
     {
       // by default, simply return stream unchanged.
       return fmt;
@@ -392,8 +390,7 @@ private:
     }
 
     /// Format additional help information (e.g., default values).
-    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt //!< Stream that the additional help information is formatted into
-      ) const
+    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt /*!< Stream that the additional help information is formatted into*/ ) const
     {
       if ( this->IsDefault() )
 	fmt << "\n[This is the default]";
@@ -444,8 +441,7 @@ private:
     virtual std::string GetParamTypeString() const;
 
     /// Format additional help information (e.g., default values).
-    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt //!< Stream that the additional help information is formatted into
-      ) const;
+    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt /*!< Stream that the additional help information is formatted into*/ ) const;
 
     /// Format additional help information (e.g., default values).
     virtual void PrintWiki() const;
@@ -583,22 +579,20 @@ private:
     typedef Option<const char*> Superclass;
 
     /// Constructor.
-    NonOptionParameter( const char* *const var, const char* name, const char* comment, bool *const flag ) : Superclass( var, flag ), m_Name( name ), m_Comment( comment ) {};
+    NonOptionParameter( const char* *const var, const char* name, const std::string& comment, bool *const flag ) : Superclass( var, flag ), m_Name( name ), m_Comment( comment ) {};
 
     /// Evaluate and set associated variable.
     virtual void Evaluate( const size_t argc, const char* argv[], size_t& index );
 
     /// Returns an XML tree describing this parameter.
-    virtual mxml_node_t* MakeXMLWithIndex( mxml_node_t *const parent, //!< Parent in the XML tree for the new node.
-					   const int index //!< Running index [0,1,...] of this argument in the argument list.
-      ) const;
-
+    virtual mxml_node_t* MakeXMLWithIndex( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/,
+					   const int index /*!< Running index [0,1,...] of this argument in the argument list.*/ ) const;
+    
     /// Return a textual description of the parameter associated with this option
     virtual std::string GetParamTypeString() const;
 
     /// Format additional help information (e.g., default values).
-    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt //!< Stream that the additional help information is formatted into
-      ) const
+    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt /*!< Stream that the additional help information is formatted into*/ ) const
     {
       // by default, simply return stream unchanged.
       if ( this->Var )
@@ -622,7 +616,7 @@ private:
     const char* m_Name;
 
     /// Comment (description) of this parameter.
-    const char* m_Comment;
+    const std::string m_Comment;
   };
 
   /// Non-option parameter.
@@ -641,7 +635,7 @@ private:
     typedef Option< std::vector<std::string> > Superclass;
 
     /// Constructor.
-    NonOptionParameterVector( std::vector<std::string> *pvec, const char* name, const char* comment, bool *const flag ) 
+    NonOptionParameterVector( std::vector<std::string> *pvec, const char* name, const std::string& comment, bool *const flag ) 
       : Superclass( pvec, flag ), 
 	m_Name( name ), 
 	m_Comment( comment ) {};
@@ -650,16 +644,14 @@ private:
     virtual void Evaluate( const size_t argc, const char* argv[], size_t& index );
 
     /// Returns an XML tree describing this parameter.
-    virtual mxml_node_t* MakeXMLWithIndex( mxml_node_t *const parent, //!< Parent in the XML tree for the new node.
-					   const int index //!< Running index [0,1,...] of this argument in the argument list.
-      ) const;
+    virtual mxml_node_t* MakeXMLWithIndex( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/,
+					   const int index /*!< Running index [0,1,...] of this argument in the argument list.*/ ) const;
 
     /// Return a textual description of the parameter associated with this option
     virtual std::string GetParamTypeString() const;
 
     /// Format additional help information (e.g., default values).
-    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt //!< Stream that the additional help information is formatted into
-      ) const
+    virtual std::ostringstream& PrintHelp( std::ostringstream& fmt /*!< Stream that the additional help information is formatted into*/ ) const
     {
       if ( this->Var->size() )
 	{
@@ -695,7 +687,7 @@ private:
     const char* m_Name;
 
     /// Comment (description) of this parameter.
-    const char* m_Comment;
+    const std::string m_Comment;
   };
 
 public:
@@ -719,8 +711,8 @@ public:
     const Key m_Key;
 
     /// Constructor.
-    KeyToAction( const Key& key, //!< Key: long and/or short command line option for this action.
-		 const std::string& comment ) : //!< Command line help comment for this action.
+    KeyToAction( const Key& key /*!< Key: long and/or short command line option for this action.*/,
+		 const std::string& comment /*!< Command line help comment for this action.*/ ) :
       m_Key( key ),
       m_Comment( comment ),
       m_Properties( PROPS_XML )
@@ -730,18 +722,16 @@ public:
     virtual ~KeyToAction() {};
 
     /// Test long key from command line and execute if match.
-    virtual bool MatchAndExecute( const std::string& key, //!< Key (long option) from the command line.
-				  const size_t argc, //!< Total number of command line arguments.
-				  const char* argv[], //!< Command line argument list.
-				  size_t& index //!< Current index in command line list
-      ) = 0;
+    virtual bool MatchAndExecute( const std::string& key /*!< Key (long option) from the command line.*/,
+				  const size_t argc /*!< Total number of command line arguments.*/,
+				  const char* argv[] /*!< Command line argument list.*/,
+				  size_t& index /*!< Current index in command line list*/ ) = 0;
 
     /// Test short key from command line and execute if match.
-    virtual bool MatchAndExecute( const char keyChar, //!< Key (long option) from the command line.
-				  const size_t argc, //!< Total number of command line arguments.
-				  const char* argv[], //!< Command line argument list.
-				  size_t& index //!< Current index in command line list
-      ) = 0;
+    virtual bool MatchAndExecute( const char keyChar /*!< Key (long option) from the command line.*/,
+				  const size_t argc /*!< Total number of command line arguments.*/,
+				  const char* argv[] /*!< Command line argument list.*/,
+				  size_t& index /*!< Current index in command line list*/ ) = 0;
 
     /// Set action properties.
     virtual void SetProperties( const long int properties );
@@ -750,8 +740,7 @@ public:
     virtual long int GetProperties() const;
     
     /// Returns an XML tree describing this key and action.
-    virtual mxml_node_t* MakeXML( mxml_node_t *const parent //!< Parent in the XML tree for the new node.
-      ) const;
+    virtual mxml_node_t* MakeXML( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/ ) const;
 
     /// Print help for this item.
     virtual void PrintHelp( const size_t globalIndent = 0 ) const = 0;
@@ -803,9 +792,9 @@ public:
     typedef SmartPointer<KeyToActionSingle> SmartPtr;
 
     /// Constructor.
-    KeyToActionSingle( const Key& key, //!< Key: long and/or short command line option for this action.
-		       Item::SmartPtr action, //!< The actual action (option, switch, callback, etc.)
-		       const std::string& comment ) : //!< Command line help comment for this action.
+    KeyToActionSingle( const Key& key /*!< Key: long and/or short command line option for this action.*/,
+		       Item::SmartPtr action /*!< The actual action (option, switch, callback, etc.)*/,
+		       const std::string& comment /*!< Command line help comment for this action.*/ ) : 
       KeyToAction( key, comment ),
       m_Action( action )
     {}
@@ -814,22 +803,19 @@ public:
     virtual ~KeyToActionSingle() {};
 
     /// Test long key from command line and execute if match.
-    bool MatchAndExecute( const std::string& key, //!< Key (long option) from the command line.
-			  const size_t argc, //!< Total number of command line arguments.
-			  const char* argv[], //!< Command line argument list.
-			  size_t& index //!< Current index in command line list
-      );
+    bool MatchAndExecute( const std::string& key /*!< Key (long option) from the command line.*/,
+			  const size_t argc /*!< Total number of command line arguments.*/,
+			  const char* argv[] /*!< Command line argument list.*/,
+			  size_t& index /*!< Current index in command line list*/ );
 
     /// Test short key from command line and execute if match.
-    bool MatchAndExecute( const char keyChar, //!< Key (long option) from the command line.
-			  const size_t argc, //!< Total number of command line arguments.
-			  const char* argv[], //!< Command line argument list.
-			  size_t& index //!< Current index in command line list
-      );
+    bool MatchAndExecute( const char keyChar /*!< Key (long option) from the command line.*/,
+			  const size_t argc /*!< Total number of command line arguments.*/,
+			  const char* argv[] /*!< Command line argument list.*/,
+			  size_t& index /*!< Current index in command line list*/ );
 
     /// Returns an XML tree describing this key and action.
-    virtual mxml_node_t* MakeXML( mxml_node_t *const parent //!< Parent in the XML tree for the new node.
-      ) const;
+    virtual mxml_node_t* MakeXML( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/ ) const;
 
     /// Print help for this item.
     virtual void PrintHelp( const size_t globalIndent = 0 ) const;
@@ -899,22 +885,19 @@ public:
     virtual ~KeyToActionEnum() {};
 
     /// Test long key from command line and execute if match.
-    bool MatchAndExecute( const std::string& key, //!< Key (long option) from the command line.
-			  const size_t argc, //!< Total number of command line arguments.
-			  const char* argv[], //!< Command line argument list.
-			  size_t& index //!< Current index in command line list
-      );
-
+    bool MatchAndExecute( const std::string& key /*!< Key (long option) from the command line.*/,
+			  const size_t argc /*!< Total number of command line arguments.*/,
+			  const char* argv[] /*!< Command line argument list.*/,
+			  size_t& index /*!< Current index in command line list*/ );
+    
     /// Test short key from command line and execute if match.
-    bool MatchAndExecute( const char keyChar, //!< Key (long option) from the command line.
-			  const size_t argc, //!< Total number of command line arguments.
-			  const char* argv[], //!< Command line argument list.
-			  size_t& index //!< Current index in command line list
-      );
+    bool MatchAndExecute( const char keyChar /*!< Key (long option) from the command line.*/,
+			  const size_t argc /*!< Total number of command line arguments.*/,
+			  const char* argv[] /*!< Command line argument list.*/,
+			  size_t& index /*!< Current index in command line list*/ );
 
     /// Returns an XML tree describing this key and action.
-    virtual mxml_node_t* MakeXML( mxml_node_t *const parent //!< Parent in the XML tree for the new node.
-      ) const;
+    virtual mxml_node_t* MakeXML( mxml_node_t *const parent /*!< Parent in the XML tree for the new node.*/ ) const;
 
     /// Print help for this item.
     virtual void PrintHelp( const size_t globalIndent = 0 ) const;
@@ -941,8 +924,7 @@ public:
     typedef SmartPointer< EnumGroup<TDataType> > SmartPtr;
     
     /// Constructor.
-    EnumGroup( TDataType *const variable //!< The variable handled by this enum group.
-      ) :
+    EnumGroup( TDataType *const variable /*!< The variable handled by this enum group.*/ ) :
       m_Variable( variable )
     {
     }
@@ -977,7 +959,7 @@ public:
   /// Add switch.
   template<class T> 
   Item::SmartPtr 
-  AddSwitch( const Key& key, T *const var, const T value, const char* comment ) 
+  AddSwitch( const Key& key, T *const var, const T value, const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Switch<T>( var, value ) ), comment ) ) )->m_Action;
   }
@@ -985,7 +967,7 @@ public:
   /// Add option.
   template<class T> 
   Item::SmartPtr
-  AddOption( const Key& key, T *const var, const char* comment, bool *const flag = NULL ) 
+  AddOption( const Key& key, T *const var, const std::string& comment, bool *const flag = NULL ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Option<T>( var, flag ) ), comment ) ) )->m_Action;
   }
@@ -993,7 +975,7 @@ public:
   /// Add list option (put arguments from repeated uses into a FIFO list).
   template<class T> 
   Item::SmartPtr
-  AddList( const Key& key, std::list<T>& list, const char* comment ) 
+  AddList( const Key& key, std::list<T>& list, const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new List<T>( list ) ), comment ) ) )->m_Action;
   }
@@ -1001,14 +983,14 @@ public:
   /// Add vector option (breaks argument into elements of a vector).
   template<class T> 
   Item::SmartPtr
-  AddVector( const Key& key, std::vector<T>& vector, const char* comment ) 
+  AddVector( const Key& key, std::vector<T>& vector, const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Vector<T>( vector ) ), comment ) ) )->m_Action;
   }
   
   /// Add callback.
   Item::SmartPtr
-  AddCallback( const Key& key, CallbackFunc func, const char* comment ) 
+  AddCallback( const Key& key, CallbackFunc func, const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Callback( func ) ), comment ) ) )->m_Action;
   }
@@ -1016,21 +998,21 @@ public:
   /// Add callback with a single argument.
   template<class TArg>
   Item::SmartPtr
-  AddCallback( const Key& key, void (*funcArg)( const TArg ), const char* comment ) 
+  AddCallback( const Key& key, void (*funcArg)( const TArg ), const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Callback( funcArg ) ), comment ) ) )->m_Action;
   }
   
   /// Add callback with multiple arguments.
   Item::SmartPtr
-  AddCallback( const Key& key, CallbackFuncMultiArg funcMultiArg, const char* comment ) 
+  AddCallback( const Key& key, CallbackFuncMultiArg funcMultiArg, const std::string& comment ) 
   {
     return this->AddKeyAction( KeyToActionSingle::SmartPtr( new KeyToActionSingle( key, Item::SmartPtr( new Callback( funcMultiArg ) ), comment ) ) )->m_Action;
   }
   
   /// Add single non-option parameter.
   Item::SmartPtr
-  AddParameter( const char* *const var, const char* name, const char* comment, bool *const flag = NULL ) 
+  AddParameter( const char* *const var, const char* name, const std::string& comment, bool *const flag = NULL ) 
   {
     NonOptionParameter::SmartPtr parameter( new NonOptionParameter( var, name, comment, flag ) );
     this->m_NonOptionParameterList.push_back( parameter );
@@ -1039,7 +1021,7 @@ public:
 
   /// Add vector of non-option parameters.
   Item::SmartPtr
-  AddParameterVector( std::vector<std::string>* pvec, const char* name, const char* comment, bool *const flag = NULL ) 
+  AddParameterVector( std::vector<std::string>* pvec, const char* name, const std::string& comment, bool *const flag = NULL ) 
   {
     NonOptionParameterVector::SmartPtr vparameter( new NonOptionParameterVector( pvec, name, comment, flag ) );
     this->m_NonOptionParameterVectorList.push_back( vparameter );
@@ -1204,7 +1186,10 @@ private:
   template<class T> friend class Switch;  
 
   /// Make callback class friend.
-  friend class Callback;  
+  friend class Callback;
+
+  /// Dummy callback function for internal options.
+  static void CallbackInternal();
 };
 
 /// Output of command line exception.
