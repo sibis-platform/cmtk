@@ -1,4 +1,4 @@
-FNAME	bioradvol.PIC.gz
+FNAME	bioradvol.PIC
 FORMAT	BioRad image file [File].
 XDIM	64
 YDIM	56
