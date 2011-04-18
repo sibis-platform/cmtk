@@ -1,7 +1,7 @@
 ##
 ##  Copyright 2004-2011 SRI International
 ##
-##  Copyright 1997-2010 Torsten Rohlfing
+##  Copyright 1997-2011 Torsten Rohlfing
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -28,15 +28,14 @@
 ##  $LastChangedBy$
 ##
 
-FIND_PROGRAM(SH_PATH sh)
-IF(SH_PATH)
-  SET(testDriver ${SH_PATH} ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.sh)
-  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/appsTestDriver.sh.in ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.sh @ONLY)
-ELSE(SH_PATH)
-  SET(testDriver python ${CMAKE_CURRENT_SOURCE_DIR}/appsTestDriver.py)
-  CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/appsTestDriver.py.in ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.py @ONLY)
-ENDIF(SH_PATH)
+FIND_PROGRAM(SH_PATH sh PATHS C:/cygwin/bin)
+SET(testDriver ${SH_PATH} ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.sh)
 
+CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/appsTestDriver.sh.in ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.sh @ONLY)
+# On Windows, remove "\r" (CR) from line ends, which would make Cygwin's sh choke
+IF(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+  EXECUTE_PROCESS(COMMAND c:\\cygwin\\bin\\sed -i.bak s/\\r//g ${CMAKE_CURRENT_BINARY_DIR}/appsTestDriver.sh)
+ENDIF(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 
 # ==========================================
 # Tests for "avg_adm" tool
@@ -83,6 +82,7 @@ SET(testList ${testList}
   describeMR3
   describeMR4
   describeMRBiorad
+  describeMRBioradGz
   describeNiftiDetached348)
 
 IF(CMTK_BUILD_NRRD)
@@ -128,10 +128,15 @@ SET(testList ${testList}
 
 IF(NOT CMTK_USE_MPI)
   # ==========================================
-  # Tests for xml and wiki markups
-  SET(testList_xml film levelset mrbias registration)
-  SET(testList_wiki film levelset mrbias registration)
-
+  # Tests for xml, wiki, and help markups
+  FOREACH(t film levelset mrbias registration)
+    SET(testList ${testList} xml_${t} wiki_${t})
+  ENDFOREACH(t film levelset mrbias registration)
+  
+  FOREACH(t film)
+    SET(testList ${testList} help_${t} help_all_${t})
+  ENDFOREACH(t film)
+  
   # ==========================================
   # Tests for "concat_affine" tool
   SET(testList ${testList} 
@@ -192,6 +197,11 @@ IF(NOT CMTK_USE_MPI)
     convertxMedianFilter1
     convertxMedianFilter2
     convertxMedianFilterXYZ
+    convertxMeanFilter
+    convertxVarianceFilter
+    convertxThirdMomentFilter
+    convertxStandardDeviationFilter
+    convertxSmoothnessFilter
     convertxNiftiToAnalyze
     convertxAnalyzeToNifti
     convertxAnalyzeToNiftiRAS
@@ -557,7 +567,9 @@ IF(NOT CMTK_USE_MPI)
     statisticsGreyMask 
     statisticsGreyMultiMask
     statisticsMaskMismatch
-    statisticsLabels)
+    statisticsLabels
+    statisticsLabelsAllUpToHi
+    statisticsLabelsAllUpToLo)
 
   # ==========================================
   # Tests for "ttest" tool
@@ -664,27 +676,11 @@ ENDIF(NOT CMTK_USE_MPI)
 # Set up all tests
 FOREACH(testName ${testList})
   IF(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(${testName} ${testDriver} ${testName} ${MEMORYCHECK_COMMAND})
+    ADD_TEST(NAME ${testName} COMMAND ${testDriver} ${testName} $<CONFIGURATION> ${MEMORYCHECK_COMMAND})
   ELSE(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(${testName} ${testDriver} ${testName})
+    ADD_TEST(NAME ${testName} COMMAND ${testDriver} ${testName} $<CONFIGURATION>)
   ENDIF(CMTK_TESTING_MEMORYCHECK)
 ENDFOREACH(testName ${testList})
-
-FOREACH(testName ${testList_xml})
-  IF(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(xml_${testName} ${testDriver} xml_${testName} ${MEMORYCHECK_COMMAND})
-  ELSE(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(xml_${testName} ${testDriver} xml_${testName})
-  ENDIF(CMTK_TESTING_MEMORYCHECK)
-ENDFOREACH(testName ${testList_xml})
-
-FOREACH(testName ${testList_wiki})
-  IF(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(wiki_${testName} ${testDriver} wiki_${testName} ${MEMORYCHECK_COMMAND})
-  ELSE(CMTK_TESTING_MEMORYCHECK)
-    ADD_TEST(wiki_${testName} ${testDriver} wiki_${testName})
-  ENDIF(CMTK_TESTING_MEMORYCHECK)
-ENDFOREACH(testName ${testList_wiki})
 
 SET_TESTS_PROPERTIES(groupwise_warpFromInit PROPERTIES TIMEOUT 4800)
 SET_TESTS_PROPERTIES(groupwise_warpFitFromInit PROPERTIES TIMEOUT 4800)

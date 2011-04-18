@@ -33,6 +33,7 @@
 #include <cmtkconfig.h>
 
 #include <System/cmtkConsole.h>
+#include <System/cmtkDebugOutput.h>
 #include <System/cmtkCommandLine.h>
 #include <System/cmtkExitException.h>
 #include <System/cmtkProgressConsole.h>
@@ -56,8 +57,6 @@
 #include <string>
 #include <stdio.h>
 #include <limits.h>
-
-bool Verbose = false;
 
 bool DumpStatistics = true;
 
@@ -143,6 +142,8 @@ Import
   
   FieldNames.push_back( "CONST" );
 
+  cmtk::DebugOutput( 2 ) << "\n\nImporting image files.\n";
+  
   nParametersTotal = 0;
   while ( ! ctlFile.eof() ) 
     {
@@ -161,11 +162,7 @@ Import
 	throw cmtk::ExitException( 1 );
 	}
 
-      if ( Verbose ) 
-	{
-	cmtk::StdErr << "Importing image file " << imgPath << "\n";
-	}
-      cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( imgPath, Verbose ) );
+      cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( imgPath ) );
       if ( !volume ) 
 	{
 	cmtk::StdErr << "ERROR: Could not read image file " << imgPath << "\n";
@@ -222,8 +219,7 @@ Import
 	    }
 	  else
 	    {
-	    if ( Verbose )
-	      cmtk::StdErr << "INFORMATION: Ignoring parameter #" << nParametersTotal << "\n";
+	    cmtk::DebugOutput( 1 ) << "INFORMATION: Ignoring parameter #" << nParametersTotal << "\n";
 	    }
 	  ++nParametersTotal;
 	  }
@@ -233,8 +229,7 @@ Import
 	// set nParameters from parameter array to account for ignored 
 	// parameters.
 	nParameters = vParam.size();
-	if ( Verbose )
-	  cmtk::StdErr << "NParameters = " << nParameters << "\n";
+	cmtk::DebugOutput( 1 ) << "NParameters = " << nParameters << "\n";
 	}
       }
     }
@@ -250,26 +245,27 @@ Import
   for ( size_t i = 0; i < vParam.size(); ++i )
     parameters[i] = vParam[i];
   
-  if ( Verbose )
+  if ( cmtk::DebugOutput::GetGlobalLevel() > 0 )
     {
+    cmtk::DebugOutput( 1 ) << "\n\nDesign Matrix: \n";
     for ( size_t j = 0; j < FieldNames.size(); ++j )
       {
       if ( IgnoreSet.find( j ) != IgnoreSet.end() ) continue;
-      fprintf( stderr, "%8s\t", FieldNames[j].c_str() );
+      cmtk::DebugOutput( 1 ).GetStream().printf( "%8s\t", FieldNames[j].c_str() );
       }
-    fputs( "\n", stderr );
+    cmtk::DebugOutput( 1 ) << "\n";
     
     size_t ofs = 0;
     for ( size_t i = 0; i < imagesData.size(); ++i )
       {
       for ( size_t j = 0; j < nParameters; ++j, ++ofs )
 	{
-	fprintf( stderr, "%8.2f\t", parameters[ofs] );
+	cmtk::DebugOutput( 1 ).GetStream().printf( "%8.2f\t", parameters[ofs] );
 	}
-      fputs( "\n", stderr );
+      cmtk::DebugOutput( 1 ) << "\n";
       }
     }
-
+  
   if ( ! ExcludeConstant )
     ++nParametersTotal;
 }
@@ -286,8 +282,6 @@ doMain( const int argc, const char* argv[] )
     cl.SetProgramInfo( cmtk::CommandLine::PRG_CATEG, "CMTK.Statistics and Modeling" );
 
     typedef cmtk::CommandLine::Key Key;
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode" );
-    
     cl.AddSwitch( Key( 'x', "exclude-constant" ), &ExcludeConstant, true, "Exclude automatic constant parameter from model." );
     cl.AddSwitch( Key( 'n', "normalize" ), &NormalizeParameters, true, "Normalize model parameters w.r.t. data variances." );
     cl.AddSwitch( Key( 'e', "exp" ), &ExponentialModel, true, "Use exponential model rather than linear model." );
@@ -324,18 +318,18 @@ doMain( const int argc, const char* argv[] )
   
   cmtk::ProgressConsole progressIndicator;
   
-  if ( Verbose )
+  if ( cmtk::DebugOutput::GetGlobalLevel() > 0 )
     {
     std::set<std::string>::const_iterator it = SelectSet.begin();
     if ( it != SelectSet.end() )
       {
-      std::cerr << "Selected model parameters:" << std::endl;
+      cmtk::DebugOutput( 1 ) << "Selected model parameters:" << "\n";
       while ( it != SelectSet.end() )
 	{
-	std::cerr << "\t" << *it;
+        cmtk::DebugOutput( 1 ) << "\t" << *it;
 	++it;
 	}
-      std::cerr << std::endl;
+      cmtk::DebugOutput( 1 ) << "\n";
       }
     }
 
@@ -382,59 +376,56 @@ doMain( const int argc, const char* argv[] )
   
   cmtk::GeneralLinearModel glm( nParameters[0], allImages.size(), allParameters );
   
-  if ( Verbose ) 
+  if ( cmtk::DebugOutput::GetGlobalLevel() > 0 )
     {
-    std::cerr << "Singular values: ";
+    cmtk::DebugOutput( 1 ) << "\n\nSingular values:\n";
     size_t p = 0;
     for ( size_t pp = 0; pp < nParametersTotal[0]; ++pp ) 
       {
       // if this parameter is ignored, continue with next one.
       if ( IgnoreSet.find( pp ) != IgnoreSet.end() ) 
 	continue;
-      std::cerr << "\t" << glm.GetSingularValue( p++ );
+      cmtk::DebugOutput( 1 ) << "\t" << glm.GetSingularValue( p++ );
       }
-    std::cerr << "\n";
-    }
+    cmtk::DebugOutput( 1 ) << "\n";
   
-  if ( Verbose ) 
-    {
-    std::cerr << "Parameter correlation matrix:\n";
-
+    cmtk::DebugOutput( 1 ) << "\n\nParameter correlation matrix:\n";
     cmtk::Matrix2D<double>* cc = glm.GetCorrelationMatrix();
-
-    std::cerr.precision( 2 );
-    std::cerr.setf( std::ios_base::fixed, std::ios_base::floatfield );
     for ( size_t p = 0; p < nParameters[0]; ++p ) 
       {
       for ( size_t pp = 0; pp < nParameters[0]; ++pp ) 
 	{
-	std::cerr << (*cc)[p][pp] << "\t";
+	cmtk::DebugOutput( 1 ).GetStream().printf( "%.2f\t", (*cc)[p][pp] );
 	}
-      std::cerr << "\n";
+      cmtk::DebugOutput( 1 ) << "\n";
       }
-      
+    
     delete cc;
     }
-
+  
   glm.FitModel( allImages, NormalizeParameters );
 
   if ( DumpStatistics ) 
     {
+    cmtk::DebugOutput( 1 ) << "\n\nParameter normalization factors:\n";
+    
     size_t p = 0;
     for ( size_t pp = 0; pp < nParametersTotal[0]; ++pp ) 
       {	  
       // if this parameter is ignored, continue with next one.
       if ( IgnoreSet.find( pp ) != IgnoreSet.end() ) continue;
 
-      fprintf( stdout, "%d\t%f\n", (int)pp, glm.GetNormFactor( p ) );
-
+      cmtk::StdOut.printf( "%d\t%f\n", (int)pp, glm.GetNormFactor( p ) );
+      
       // increment actual parameter index.
       ++p;
       }
     }
-
+  
   if ( OutputFilePatt ) 
     {
+    cmtk::DebugOutput( 2 ) << "\n\nWriting output image files.\n";
+
     char outFileName[PATH_MAX];
 
     cmtk::TypedArray::SmartPtr fstatData = glm.GetFStat();
@@ -445,7 +436,7 @@ doMain( const int argc, const char* argv[] )
     else
       {
       refVolume->SetData( fstatData );
-      cmtk::VolumeIO::Write( *refVolume, outFileName, Verbose );
+      cmtk::VolumeIO::Write( *refVolume, outFileName );
       }
       
     size_t p = 0;
@@ -462,7 +453,7 @@ doMain( const int argc, const char* argv[] )
       else
 	{
 	refVolume->SetData( modelData );
-	cmtk::VolumeIO::Write( *refVolume, outFileName, Verbose );
+	cmtk::VolumeIO::Write( *refVolume, outFileName );
 	}
 	  
       cmtk::TypedArray::SmartPtr modelTStat = glm.GetTStat( p );
@@ -473,7 +464,7 @@ doMain( const int argc, const char* argv[] )
       else
 	{
 	refVolume->SetData( modelTStat );
-	cmtk::VolumeIO::Write( *refVolume, outFileName, Verbose );
+	cmtk::VolumeIO::Write( *refVolume, outFileName );
 	}
       
       // increment actual parameter index.

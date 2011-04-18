@@ -1,7 +1,8 @@
 /*
 //
 //  Copyright 1997-2009 Torsten Rohlfing
-//  Copyright 2004-2009 SRI International
+//
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -38,8 +39,8 @@
 
 template<class TParam> 
 void
-cmtk::ThreadPool::Run
-( const TaskFunction taskFunction, std::vector<TParam>& taskParameters, const size_t numberOfTasksOverride )
+cmtk::ThreadPoolThreads::Run
+( const Self::TaskFunction taskFunction, std::vector<TParam>& taskParameters, const size_t numberOfTasksOverride )
 {
   if ( ! this->m_ThreadsRunning )
     {

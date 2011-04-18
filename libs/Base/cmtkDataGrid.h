@@ -99,7 +99,7 @@ public:
   {}
   
   /// Constructor.
-  DataGrid( const Self::IndexType& dims, TypedArray::SmartPtr& data = TypedArray::SmartPtr::Null ) 
+  DataGrid( const Self::IndexType& dims, TypedArray::SmartPtr& data = TypedArray::SmartPtr::Null() ) 
     : m_Dims( dims ), 
       m_Data( data )
   {
@@ -173,6 +173,12 @@ public:
   size_t GetOffsetFromIndex( const int x, const int y, const int z ) const 
   {
     return x + nextJ * y + nextK * z;
+  }
+
+  /// Get offset of a pixel.
+  size_t GetOffsetFromIndex( const Self::IndexType& index ) const 
+  {
+    return index[0] + this->nextJ * index[1] + this->nextK * index[2];
   }
 
   /// Get index of a pixel identified by its offset.

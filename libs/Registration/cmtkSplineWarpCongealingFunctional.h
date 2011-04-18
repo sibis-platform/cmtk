@@ -85,10 +85,9 @@ public:
 
   /** Initialize spline warp transformations.
    */
-  virtual void InitializeXformsFromAffine( const Types::Coordinate gridSpacing, //!< Control point grid spacing in real-world units
-					   std::vector<AffineXform::SmartPtr> initialAffineXformsVector, //!< Vector of initial affine coordinate transformations
-					   const bool exactSpacing = true //!< If set, the control point spacing will be exactly as given in the first parameter
-    );
+  virtual void InitializeXformsFromAffine( const Types::Coordinate gridSpacing /*!< Control point grid spacing in real-world units*/,
+					   std::vector<AffineXform::SmartPtr> initialAffineXformsVector /*!< Vector of initial affine coordinate transformations*/,
+					   const bool exactSpacing = true /*!< If set, the control point spacing will be exactly as given in the first parameter*/ );
 
   /// Refine transformation control point grids.
   virtual void RefineTransformationGrids();
@@ -214,14 +213,14 @@ private:
   /// Static thread storage array.
   std::vector<StaticThreadStorage> m_StaticThreadStorage;
 
-  /** Thread function: Compute local gradient of the cost function for gradient approximation.
+#ifdef CMTK_BUILD_MPI
+  /** Task function: Compute local gradient of the cost function for gradient approximation.
    * This function takes into consideration that in a spline warp, each control point
    * effects only a local neighborhood. It also groups the parameters by control
    * point and works over all images and x,y,z to speed things up substantially.
    */
   static CMTK_THREAD_RETURN_TYPE EvaluateLocalGradientThreadFunc( void* args );
 
-#ifdef CMTK_BUILD_MPI
   /// Enumeration type for MPI message tags.
   typedef enum {
     MESSAGE_TAG_COMPUTE = 1,
@@ -237,6 +236,13 @@ private:
 
   /// Reorder gradient components received from other nodes into final gradient vector.
   void ReorderGradientComponents( Types::Coordinate *const dst, const Types::Coordinate* src, const size_t fromCpIdx, const size_t toCpIdx );
+#else // #ifdef CMTK_BUILD_MPI
+  /** Task function: Compute local gradient of the cost function for gradient approximation.
+   * This function takes into consideration that in a spline warp, each control point
+   * effects only a local neighborhood. It also groups the parameters by control
+   * point and works over all images and x,y,z to speed things up substantially.
+   */
+  static void EvaluateLocalGradientThreadFunc( void* args, const size_t taskIdx, const size_t taskCnt, const size_t threadIdx, const size_t );
 #endif
 };
 

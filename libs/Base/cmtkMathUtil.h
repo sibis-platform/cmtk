@@ -259,16 +259,12 @@ public:
   T Correlation( const std::vector<T>& x, const std::vector<T>& y );
   
   /// Compute t-statistic from coefficient of correlation.
-  static double TStatFromCorrelation
-  ( const double r, //!< Coefficient of correlation as computed by MathUtil::Correlation function.
-    const size_t df //!< Number of degrees of freedom
-    );
+  static double TStatFromCorrelation( const double r /*!< Coefficient of correlation as computed by MathUtil::Correlation function.*/,
+				      const size_t df /*!< Number of degrees of freedom*/ );
   
   /// Compute probability from T-statistic.
-  static double ProbabilityFromTStat
-  ( const double t, //!< T-statistic as returned for example from MathUtil::TStatFromCorrelation function.
-    const size_t df //!< Number of degrees of freedom.
-    );
+  static double ProbabilityFromTStat( const double t /*!< T-statistic as returned for example from MathUtil::TStatFromCorrelation function.*/,
+				      const size_t df /*!< Number of degrees of freedom.*/ );
   
   /** Performs two-tailed unpaired t-test on two distributions.
    */
@@ -370,7 +366,9 @@ public:
     return NormalRandom( sigma );
   }
   
-  /// Uniform random number generator.
+  /** Uniform random number generator.
+   *\return A random number from a uniform distribution over the interval [0,1).
+   */
   static double UniformRandom();
   
   /// Compute eigensystem and eigenvalues for square real matrix using Jacobi rotation.

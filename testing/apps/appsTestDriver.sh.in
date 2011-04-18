@@ -1,7 +1,7 @@
 ##
 ##  Copyright 2004-2011 SRI International
 ##
-##  Copyright 1997-2010 Torsten Rohlfing
+##  Copyright 1997-2011 Torsten Rohlfing
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -29,13 +29,14 @@
 ##
 
 RUNTEST=$1
-VALGRIND=$2
+CONFIG=$2
+VALGRIND=$3
 
 BUILDNAME=@BUILDNAME@
 DATADIR=@CMTK_DATA_ROOT@/testing/inputs
 
-BINDIR=@EXECUTABLE_OUTPUT_PATH@/@CMAKE_BUILD_TYPE@
-if [ ! -d ${BINDIR} ]; then
+BINDIR=@EXECUTABLE_OUTPUT_PATH@/${CONFIG}
+if [ ! -d ${BINDIR}/. ]; then
     BINDIR=@EXECUTABLE_OUTPUT_PATH@
 fi
 
@@ -52,6 +53,16 @@ if [ -e ${tmpdir} ]; then
     rm -rf ${tmpdir}
 fi
 mkdir -p ${tmpdir}
+
+sqlite=${BINDIR}/sqlite
+if [ ! -f ${sqlite} ]; then
+    sqlite=sqlite3
+fi
+
+sed=/opt/local/bin/gsed
+if [ ! -f ${sed} ]; then
+    sed=sed
+fi
 
 cd ${DATADIR}
 
@@ -109,8 +120,16 @@ check_result()
 	exit 1
     fi
 
-    echo "diff ${BASELINE}/$1 ${tmpdir}/$1"
-    if diff $result $baseline; then
+    echo "diff ${tmpdir}/$1 ${BASELINE}/$1"
+
+    local diff="cmp"
+    local file_type=`file --brief --mime-type $result`
+
+    if [ "${file_type}" == "text/plain" ]; then
+	diff="diff --strip-trailing-cr"
+    fi
+
+    if ${diff} $result $baseline; then
 	return
     else
 	exit 1
@@ -276,7 +295,7 @@ case ${RUNTEST} in
 	check_results boundary_map_multi.img
 	;;
     convertxCropThresholdWriteRegion)
-        run_eval "${BINDIR}/convertx --crop-by-threshold-write-region 1 spgr_brain_1.hdr ${tmpdir}/cropped.nii  > ${tmpdir}/crop.txt"
+        run_eval "${BINDIR}/convertx --crop-by-threshold-write-region 1 spgr_brain_1.hdr ${tmpdir}/cropped.nii > ${tmpdir}/crop.txt"
 	check_results cropped.nii crop.txt
 	;;
     convertxCropRegion1)
@@ -345,6 +364,26 @@ case ${RUNTEST} in
 	;;
     convertxMedianFilterXYZ)
 	run convertx --median-filter 2,2,1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
+	check_results spgr_brain_1.img
+	;;
+    convertxMeanFilter)
+	run convertx --float --mean-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
+	check_results spgr_brain_1.img
+	;;
+    convertxVarianceFilter)
+	run convertx --float --variance-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
+	check_results spgr_brain_1.img
+	;;
+    convertxThirdMomentFilter)
+	run convertx --float --third-moment-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
+	check_results spgr_brain_1.img
+	;;
+    convertxStandardDeviationFilter)
+	run convertx --float --standard-deviation-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
+	check_results spgr_brain_1.img
+	;;
+    convertxSmoothnessFilter)
+	run convertx --float --smoothness-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
 	check_results spgr_brain_1.img
 	;;
     convertxNiftiToAnalyze)
@@ -418,12 +457,12 @@ case ${RUNTEST} in
         ;;
     dbtool_AddImages)
       run dbtool add_images ${tmpdir}/db.sqlite image1 image2
-      ${BINDIR}/sqlite ${tmpdir}/db.sqlite "SELECT * FROM images ORDER BY path ASC" > ${tmpdir}/images
+      ${sqlite} ${tmpdir}/db.sqlite "SELECT * FROM images ORDER BY path ASC" > ${tmpdir}/images
       check_results images
       ;;
     dbtool_AddImages2)
       run dbtool add_images ${tmpdir}/db.sqlite image1 image2 image3 image3
-      ${BINDIR}/sqlite ${tmpdir}/db.sqlite "SELECT * FROM images ORDER BY path ASC" > ${tmpdir}/images
+      ${sqlite} ${tmpdir}/db.sqlite "SELECT * FROM images ORDER BY path ASC" > ${tmpdir}/images
       check_results images
       ;;
     dbtool_ListSpace)
@@ -455,15 +494,15 @@ case ${RUNTEST} in
       check_results xform.txt
       ;;
     dcm2image)
-	run dcm2image -O ${tmpdir}/00%n.hdr ${PWD}/dcm/
+	run dcm2image -O ${tmpdir}/00%n.hdr ${DATADIR}/dcm/
 	check_results 001.hdr 001.img 002.hdr 002.img 003.hdr 003.img
 	;;
     dcm2imageZ)
-	run dcm2image -O ${tmpdir}/00%n.nii ${PWD}/dcmz/
+	run dcm2image -O ${tmpdir}/00%n.nii ${DATADIR}/dcmz/
 	check_results 001.nii 002.nii 003.nii
 	;;
     dcm2imageNrrd)
-	run dcm2image -O ${tmpdir}/00%n.nhdr ${PWD}/dcm/
+	run dcm2image -O ${tmpdir}/00%n.nhdr ${DATADIR}/dcm/
 	check_results 001.nhdr 001.raw 002.nhdr 002.raw 003.nhdr 003.raw
 	;;
     describeEmpty)
@@ -523,7 +562,11 @@ case ${RUNTEST} in
 	check_results describe.txt
 	;;
     describeMRBiorad)
-	run_eval "${BINDIR}/describe -m bioradvol.PIC.gz > ${tmpdir}/describe.txt"
+	run_eval "${BINDIR}/describe -m bioradvol.PIC > ${tmpdir}/describe.txt"
+	check_results describe.txt
+	;;
+    describeMRBioradGz)
+	run_eval "${BINDIR}/describe -m gz_bioradvol.PIC.gz > ${tmpdir}/describe.txt"
 	check_results describe.txt
 	;;
     describeMRNrrd1)
@@ -571,37 +614,37 @@ case ${RUNTEST} in
 	check_results corrected.img
 	;;
     glmDefault)
-	run_eval "${BINDIR}/glm -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_01_sex.img model_param_01_sex.img model_tstat_02_CONST.img model_param_02_CONST.img
 	;;
     glmNormalize)
-	run_eval "${BINDIR}/glm --normalize -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --normalize -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_01_sex.img model_param_01_sex.img model_tstat_02_CONST.img model_param_02_CONST.img
 	;;
     glmExp)
-	run_eval "${BINDIR}/glm --exp -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --exp -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_01_sex.img model_param_01_sex.img model_tstat_02_CONST.img model_param_02_CONST.img
 	;;
     glmNoConstant)
-	run_eval "${BINDIR}/glm --exclude-constant -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --exclude-constant -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_01_sex.img model_param_01_sex.img
 	;;
     glmIgnore)
-	run_eval "${BINDIR}/glm --ignore-parameter 1 -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --ignore-parameter 1 -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_02_CONST.img model_param_02_CONST.img
 	;;
     glmSelect)
-	run_eval "${BINDIR}/glm --select-parameter age -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --select-parameter age -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img
 	check_results model_tstat_00_age.img model_param_00_age.img model_tstat_02_CONST.img model_param_02_CONST.img
 	;; 
     glmCrop)
-	run_eval "${BINDIR}/glm --crop 10,10,0,20,20,2 -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii > ${tmpdir}/model_stdout.txt"
+	run_eval "${BINDIR}/glm --crop 10,10,0,20,20,2 -v -O ${tmpdir}/model_%s_%02d_%s.hdr jacobian_glm.txt jacobian-%s.nii | fgrep -v ${tmpdir} > ${tmpdir}/model_stdout.txt"
 	check_results model_stdout.txt model_fstat_00_model.img  model_tstat_00_age.img model_param_00_age.img
 	check_results model_tstat_01_sex.img model_param_01_sex.img model_tstat_02_CONST.img model_param_02_CONST.img
 	;;
@@ -721,15 +764,15 @@ case ${RUNTEST} in
 	;;
     groupwise_initCentersOfMass)
 	run groupwise_init -O ${tmpdir} --align-centers-of-mass spgr_brain_1.hdr spgr_brain_2.hdr spgr_brain_3.hdr
-	check_results groupwise_init.xforms
+	check_results groupwise.xforms
 	# cannot compare separate xforms due to local file system path in the file
-	check_results groupwise_init_average.nii
+	check_results average.nii
 	;;
     groupwise_initCentersOfMassTemplate)
 	run groupwise_init -O ${tmpdir} --template spgr_brain_1.hdr --align-centers-of-mass spgr_brain_1.hdr spgr_brain_2.hdr spgr_brain_3.hdr
-	check_results groupwise_init.xforms
-	check_results groupwise_init_pairs/target-000.list/registration groupwise_init_pairs/target-001.list/registration groupwise_init_pairs/target-002.list/registration
-	check_results groupwise_init_average.nii
+	check_results groupwise.xforms
+	check_results pairs/target-000.list/registration pairs/target-001.list/registration pairs/target-002.list/registration
+	check_results average.nii
 	;;
     histogram)
 	run histogram -o ${tmpdir}/histogram spgr_3t.hdr
@@ -1224,7 +1267,7 @@ case ${RUNTEST} in
 	check_results registration
 	;;
     registrationAutoLevelsCt3)
-	run registration -q --msd --auto-multi-levels 3 --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
+	run registration --msd --auto-multi-levels 3 --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
 	check_results registration
 	;;
     registrationxAffineMrMrMSD)
@@ -1317,7 +1360,7 @@ case ${RUNTEST} in
 	check_results registration
 	;;
     registrationxAutoLevelsCt3)
-	run registrationx -q --msd --auto-multi-levels 3 --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
+	run registrationx --msd --auto-multi-levels 3 --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
 	check_results registration
 	;;
     registrationxAutoLevelsLabelsNN)
@@ -1374,43 +1417,43 @@ case ${RUNTEST} in
 	check_results vol001_mr_t0_crop.raw
 	;;
     registrationRigidMrPet)
-	run registration -q -i --dofs 6 -o ${tmpdir} pat001_mr_T1.hdr pat001_pet.hdr
+	run registration -i --dofs 6 -o ${tmpdir} pat001_mr_T1.hdr pat001_pet.hdr
 	check_results registration
 	;;
     registrationRigidMrCt)
-	run registration -q -i --dofs 6 -o ${tmpdir} pat002_mr_T2.hdr pat002_ct.hdr
+	run registration -i --dofs 6 -o ${tmpdir} pat002_mr_T2.hdr pat002_ct.hdr
 	check_results registration
 	;;
     registrationRigidCt)
-	run registration -q --msd -i --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
+	run registration --msd -i --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_ct.hdr
 	check_results registration
 	;;
     registrationRigidPetMr)
-	run registration -q -i --dofs 6 -o ${tmpdir} pat001_pet.hdr pat001_mr_T1.hdr
+	run registration -i --dofs 6 -o ${tmpdir} pat001_pet.hdr pat001_mr_T1.hdr
 	check_results registration
 	;;
     registrationRigidCtMr)
-	run registration -q -i --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_mr_T2.hdr
+	run registration -i --dofs 6 -o ${tmpdir} pat002_ct.hdr pat002_mr_T2.hdr
 	check_results registration
 	;;
     registrationRigidMrPetNoSwap)
-	run registration -q --no-switch -i --dofs 6 -o ${tmpdir} pat001_mr_T1.hdr pat001_pet.hdr
+	run registration --no-switch -i --dofs 6 -o ${tmpdir} pat001_mr_T1.hdr pat001_pet.hdr
 	check_results registration
 	;;
     registrationRigidMrCtNoSwap)
-	run registration -q --no-switch -i --dofs 6 -o ${tmpdir} pat002_mr_T2.hdr pat002_ct.hdr
+	run registration --no-switch -i --dofs 6 -o ${tmpdir} pat002_mr_T2.hdr pat002_ct.hdr
 	check_results registration
 	;;
     registrationRigidPetMrDOF9)
-	run registration -q -i --dofs 9 -o ${tmpdir} pat001_pet.hdr pat001_mr_T1.hdr
+	run registration -i --dofs 9 -o ${tmpdir} pat001_pet.hdr pat001_mr_T1.hdr
 	check_results registration
 	;;
     registrationRigidCtMrDOF7)
-	run registration -q -i --dofs 7 -o ${tmpdir} pat002_ct.hdr pat002_mr_T2.hdr
+	run registration -i --dofs 7 -o ${tmpdir} pat002_ct.hdr pat002_mr_T2.hdr
 	check_results registration
 	;;
     registrationRigidLabelsDOF69)
-	run registration -q --dofs 6 --dofs 9 --class-ref label --class-flt label -o ${tmpdir} parc1.hdr parc2.hdr
+	run registration --dofs 6 --dofs 9 --class-ref label --class-flt label -o ${tmpdir} parc1.hdr parc2.hdr
 	check_results registration
 	;;
     registrationRigidCrop)
@@ -1499,6 +1542,14 @@ case ${RUNTEST} in
 	;;
     statisticsLabels)
 	run_eval "${BINDIR}/statistics -l parc1.hdr > ${tmpdir}/statistics.txt"
+	check_results statistics.txt
+	;;
+    statisticsLabelsAllUpToHi)
+	run_eval "${BINDIR}/statistics --mask-output-all-up-to 256 -l parc1.hdr > ${tmpdir}/statistics.txt"
+	check_results statistics.txt
+	;;
+    statisticsLabelsAllUpToLo)
+	run_eval "${BINDIR}/statistics --mask-output-all-up-to 2 -l parc1.hdr > ${tmpdir}/statistics.txt"
 	check_results statistics.txt
 	;;
     symmetry_plane)
@@ -1646,57 +1697,57 @@ case ${RUNTEST} in
 	check_results reconstruction.img
 	;;
     warpSingleLevel)
-	run warp -q --fast --exploration 8 --grid-spacing 160 --accuracy 1 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 160 --accuracy 1 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpSingleLevelExact)
-	run warp -q --fast --exploration 8 --grid-spacing 180 --exact-spacing --accuracy 1 --sampling 3 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 180 --exact-spacing --accuracy 1 --sampling 3 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpInverseConsistentCC)
-	run warp -q --fast --exploration 8 --grid-spacing 80 --accuracy 1 --ncc --ic-weight 1e-2 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 80 --accuracy 1 --ncc --ic-weight 1e-2 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpMultiLevel)
-	run warp -q --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpMultiLevelMatchHistograms)
-	run warp -q --fast --exploration 8 --match-histograms --msd --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --match-histograms --msd --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpMultiLevelDeltaFThreshold)
-	run warp -q --fast --exploration 8 --delta-f-threshold 0.01 --msd --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --delta-f-threshold 0.01 --msd --grid-spacing 160 --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpMultiLevelExact)
-	run warp -q --fast --exploration 8 --grid-spacing 160 --exact-spacing --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 160 --exact-spacing --accuracy 1 --refine 1 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpDelayRefine)
-	run warp -q --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --delay-refine --sampling 6 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --delay-refine --sampling 6 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpEnergy)
-	run warp -q --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 --energy-weight 1e-1 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 --energy-weight 1e-1 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpEnergyRelax)
-	run warp -q --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 --energy-weight 1e-1 --relax 1e-2 -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 8 --grid-spacing 160 --accuracy 1 --refine 1 --energy-weight 1e-1 --relax 1e-2 -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpJacobian)
 	export CMTK_NUM_THREADS=1
-	run warp -q --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --jacobian-weight 1e-1 --sampling 12 --omit-original-data -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --jacobian-weight 1e-1 --sampling 12 --omit-original-data -o ${tmpdir} vol001_mr_t0t1.list
 	unset CMTK_NUM_THREADS
 	check_results registration
 	;;
     warpRigidity)
-	run warp -q --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --rigidity-weight 1e-1 --sampling 12 --omit-original-data -o ${tmpdir} vol001_mr_t0t1.list
+	run warp --fast --exploration 12 --grid-spacing 160 --accuracy 2 --refine 1 --rigidity-weight 1e-1 --sampling 12 --omit-original-data -o ${tmpdir} vol001_mr_t0t1.list
 	check_results registration
 	;;
     warpLabels)
-	run warp -q --fast --exploration 8 --grid-spacing 90 --accuracy 1 --refine 1 --class-ref label --class-flt label -o ${tmpdir} --initial parc1_parc2_9dof.xform parc1.hdr parc2.hdr
+	run warp --fast --exploration 8 --grid-spacing 90 --accuracy 1 --refine 1 --class-ref label --class-flt label -o ${tmpdir} --initial parc1_parc2_9dof.xform parc1.hdr parc2.hdr
 	check_results registration
 	;;
     warpxSingleLevel)
@@ -1813,20 +1864,28 @@ case ${RUNTEST} in
 	run xform2scalar --float --output ${tmpdir}/magnitude.nii parc1.hdr parc1_parc2_dfield.nrrd
 	check_results magnitude.nii
 	;;
+    help_film)
+	run_eval "${BINDIR}/film --help > ${tmpdir}/film.help"
+	check_results film.help
+	;;
+    help_all_film)
+	run_eval "${BINDIR}/film --help-all > ${tmpdir}/film.help"
+	check_results film.help
+	;;
     xml_film)
-	run_eval "${BINDIR}/film --xml | sed '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/film.xml"
+	run_eval "${BINDIR}/film --xml | ${sed} '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/film.xml"
 	check_results film.xml
 	;;
     xml_levelset)
-        run_eval "${BINDIR}/levelset --xml | sed '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/levelset.xml"
+        run_eval "${BINDIR}/levelset --xml | ${sed} '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/levelset.xml"
 	check_results levelset.xml
 	;;
     xml_mrbias)
-	run_eval "${BINDIR}/mrbias --xml | sed '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/mrbias.xml"
+	run_eval "${BINDIR}/mrbias --xml | ${sed} '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/mrbias.xml"
 	check_results mrbias.xml
 	;;
     xml_registration)
-	run_eval "${BINDIR}/registration --xml | sed '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/registration.xml"
+	run_eval "${BINDIR}/registration --xml | ${sed} '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/registration.xml"
 	check_results registration.xml
 	;;
     wiki_film)

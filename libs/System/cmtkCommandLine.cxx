@@ -34,6 +34,8 @@
 
 #include <System/cmtkConsole.h>
 #include <System/cmtkExitException.h>
+#include <System/cmtkDebugOutput.h>
+#include <System/cmtkThreads.h>
 
 #include <string.h>
 #include <sstream>
@@ -47,11 +49,10 @@ cmtk
 
 CommandLine::CommandLine( const int properties ) 
   : ArgC( 0 ),
-    ArgV( NULL )
+    ArgV( NULL ),
+    m_Properties( properties )
 {
   this->SetDefaultInfo();    
-  this->m_Properties = properties;
-  
   this->BeginGroup( "MAIN", "Main Options" );
 }
 
@@ -77,6 +78,28 @@ CommandLine::SetDefaultInfo()
   this->m_ProgramInfo[PRG_CATEG] = "CMTK.Miscellaneous";
   this->m_ProgramInfo[PRG_DOCUM] = "https://neuro.sri.com/cmtk/wiki/";
   this->m_ProgramInfo[PRG_VERSN] = CMTK_VERSION_STRING;
+
+  this->BeginGroup( "GLOBAL", "Global Toolkit Options" )->SetProperties( Self::PROPS_NOXML );
+  this->AddCallback( Self::Key( "help" ), &Self::CallbackInternal, "Write list of basic command line options to standard output." );
+  this->AddCallback( Self::Key( "help-all" ), &Self::CallbackInternal, "Write complete list of basic and advanced command line options to standard output." );
+  this->AddCallback( Self::Key( "wiki" ), &Self::CallbackInternal, "Write list of command line options to standard output in MediaWiki markup." )->SetProperties( Self::PROPS_ADVANCED );
+
+  if (! (this->m_Properties & PROPS_NOXML) ) 
+    this->AddCallback( Self::Key( "xml" ), &Self::CallbackInternal, "Write command line syntax specification in XML markup (for Slicer integration)." )->SetProperties( Self::PROPS_ADVANCED );
+
+  this->AddCallback( Self::Key( "version" ), &Self::CallbackInternal, "Write toolkit version to standard output." )->SetProperties( Self::PROPS_ADVANCED );
+  this->AddCallback( Self::Key( "echo" ), &Self::CallbackInternal, "Write the current command line to standard output." )->SetProperties( Self::PROPS_ADVANCED );
+  this->AddCallback( Self::Key( "verbose-level" ), &DebugOutput::SetGlobalLevel, "Set verbosity level." )->SetProperties( Self::PROPS_ADVANCED );
+  this->AddCallback( Self::Key( 'v', "verbose" ), &DebugOutput::IncGlobalLevel, "Increment verbosity level by 1 (deprecated; supported for backward compatibility)." )->SetProperties( Self::PROPS_ADVANCED );
+  this->AddCallback( Self::Key( "threads" ), &Threads::SetNumberOfThreads, "Set maximum number of parallel threads (for POSIX threads and OpenMP)." )->SetProperties( Self::PROPS_ADVANCED );
+  this->EndGroup();
+}
+
+void 
+CommandLine::CallbackInternal()
+{
+  StdErr << "ERROR: cmtk::CommandLine::CallbackInternal should never be called.\n";
+  throw ExitException( 1 );
 }
 
 CommandLine::KeyActionGroupType::SmartPtr&
@@ -117,57 +140,55 @@ CommandLine::Parse( const int argc, const char* argv[] ) throw( ExitException, S
     bool found = false;
     if ( this->ArgV[this->Index][1] == '-' ) 
       {
-      // long option
-      for ( KeyActionListType::iterator it = this->m_KeyActionListComplete.begin(); !found && (it != this->m_KeyActionListComplete.end()); ++it )
+      // Check for "--version" special option, which prints the CMTK version that this tool is part of.
+      if ( !strcmp( this->ArgV[this->Index], "--version" ) ) 
 	{
-	found = (*it)->MatchAndExecute( std::string( this->ArgV[this->Index]+2 ), this->ArgC, this->ArgV, this->Index );
+	StdOut << this->m_ProgramInfo[PRG_VERSN] << "\n";
+	throw ExitException( 0 );
 	}
       
-      // not found?
-      if ( !found ) 
+      // Check for "--xml" special option, which produces self description according to Slicer execution model.
+      if ( !strcmp( this->ArgV[this->Index], "--xml" ) && !(this->m_Properties & PROPS_NOXML) ) 
 	{
-	// Check for "--version" special option, which prints the CMTK version that this tool is part of.
-	if ( !strcmp( this->ArgV[this->Index], "--version" ) ) 
-	  {
-	  StdOut << this->m_ProgramInfo[PRG_VERSN] << "\n";
-	  throw ExitException( 0 );
-	  }
-	
-	// Check for "--xml" special option, which produces self description according to Slicer execution model.
-	if ( !strcmp( this->ArgV[this->Index], "--xml" ) && !(this->m_Properties & PROPS_NOXML) ) 
-	  {
-	  this->WriteXML();
-	  throw ExitException( 0 );
-	  }
-	
-	// Check for "--help" special option, which produces textual description of all command line options
-	if ( !strcmp( this->ArgV[this->Index], "--help" ) ) 
-	  {
-	  this->PrintHelp();
-	  throw ExitException( 0 );
-	  }
-	
-	// Check for "--wiki" special option, which produces Wiki-markup description of all command line options
-	if ( !strcmp( this->ArgV[this->Index], "--wiki" ) ) 
-	  {
-	  this->PrintWiki();
-	  throw ExitException( 0 );
-	  }
-	
-	// Check for "--echo" special option, which echoes the command line to stderr. This does not exit the program automatically.
-	if ( !strcmp( this->ArgV[this->Index], "--echo" ) ) 
-	  {
-	  for ( size_t i = 0; i < this->ArgC; ++i )
-	    {
-	    std::cerr << this->ArgV[i] << " ";
-	    }
-	  std::cerr << std::endl;
-	  found = true;
-	  }
-	
-	if ( ! found )
-	  throw( Exception( std::string("Unknown option: ") + std::string(this->ArgV[this->Index] ) ) );
+	this->WriteXML();
+	throw ExitException( 0 );
 	}
+      
+      // Check for "--help" special option, which produces textual description of all command line options
+      if ( !strcmp( this->ArgV[this->Index], "--help" ) || !strcmp( this->ArgV[this->Index], "--help-all" ) ) 
+	{
+	this->PrintHelp( strcmp( this->ArgV[this->Index], "--help-all" ) == 0 );
+	throw ExitException( 0 );
+	}
+      
+      // Check for "--wiki" special option, which produces Wiki-markup description of all command line options
+      if ( !strcmp( this->ArgV[this->Index], "--wiki" ) ) 
+	{
+	this->PrintWiki();
+	throw ExitException( 0 );
+	}
+      
+      // Check for "--echo" special option, which echoes the command line to stderr. This does not exit the program automatically.
+      if ( !strcmp( this->ArgV[this->Index], "--echo" ) ) 
+	{
+	for ( size_t i = 0; i < this->ArgC; ++i )
+	  {
+	  std::cerr << this->ArgV[i] << " ";
+	  }
+	std::cerr << std::endl;
+	found = true;
+	}
+	
+      if ( !found )
+	{
+	for ( KeyActionListType::iterator it = this->m_KeyActionListComplete.begin(); !found && (it != this->m_KeyActionListComplete.end()); ++it )
+	  {
+	  found = (*it)->MatchAndExecute( std::string( this->ArgV[this->Index]+2 ), this->ArgC, this->ArgV, this->Index );
+	  }
+	}
+      
+      if ( ! found )
+	throw( Exception( std::string("Unknown option: ") + std::string( this->ArgV[this->Index] ) ) );
       } 
     else
       {
@@ -224,7 +245,7 @@ CommandLine::Parse( const int argc, const char* argv[] ) throw( ExitException, S
 
 void
 CommandLine::PrintHelp
-() const
+( const bool advanced ) const
 {
   const size_t lineWidth = StdOut.GetLineWidth();
 
@@ -258,11 +279,17 @@ CommandLine::PrintHelp
       fmt << "[options] ";
       for ( NonOptionParameterListType::const_iterator it = this->m_NonOptionParameterList.begin(); it != this->m_NonOptionParameterList.end(); ++it )
 	{
-	fmt << (*it)->m_Name << " ";
+	if ( ! (*it)->m_Comment.empty() )
+	  {
+	  fmt << (*it)->m_Name << " ";
+	  }
 	}
       for ( NonOptionParameterVectorListType::const_iterator it = this->m_NonOptionParameterVectorList.begin(); it != this->m_NonOptionParameterVectorList.end(); ++it )
 	{
-	fmt << (*it)->m_Name << " ";
+	if ( ! (*it)->m_Comment.empty() )
+	  {
+	  fmt << (*it)->m_Name << " ";
+	  }
 	}
       StdOut.FormatText( fmt.str(), 5, lineWidth );
 
@@ -271,36 +298,42 @@ CommandLine::PrintHelp
       const int indent = 20;
       for ( NonOptionParameterListType::const_iterator it = this->m_NonOptionParameterList.begin(); it != this->m_NonOptionParameterList.end(); ++it )
 	{
-	fmt.str("");
-
-	StdOut << "\n";
-	fmt << (*it)->m_Name << " = ";
-	if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
-	  fmt << "\n";
-	else
+	if ( ! (*it)->m_Comment.empty() )
 	  {
-	  while ( fmt.str().length() < static_cast<size_t>( indent ) )
-	    fmt << " ";
+	  fmt.str("");
+	  
+	  StdOut << "\n";
+	  fmt << (*it)->m_Name << " = ";
+	  if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
+	    fmt << "\n";
+	  else
+	    {
+	    while ( fmt.str().length() < static_cast<size_t>( indent ) )
+	      fmt << " ";
+	    }
+	  fmt << (*it)->m_Comment;
+	  StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	  }
-	fmt << (*it)->m_Comment;
-	StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	}
 
       for ( NonOptionParameterVectorListType::const_iterator it = this->m_NonOptionParameterVectorList.begin(); it != this->m_NonOptionParameterVectorList.end(); ++it )
 	{
-	fmt.str("");
-	
-	StdOut << "\n";
-	fmt << (*it)->m_Name << " = ";
-	if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
-	  fmt << "\n";
-	else
+	if ( ! (*it)->m_Comment.empty() )
 	  {
-	  while ( fmt.str().length() < static_cast<size_t>( indent ) )
-	    fmt << " ";
+	  fmt.str("");
+	  
+	  StdOut << "\n";
+	  fmt << (*it)->m_Name << " = ";
+	  if ( fmt.str().length() > static_cast<size_t>( indent-2 ) )
+	    fmt << "\n";
+	  else
+	    {
+	    while ( fmt.str().length() < static_cast<size_t>( indent ) )
+	      fmt << " ";
+	    }
+	  fmt << (*it)->m_Comment;
+	  StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	  }
-	fmt << (*it)->m_Comment;
-	StdOut.FormatText( fmt.str(), 5+indent, lineWidth, -indent ) << "\n";
 	}
       }
     }
@@ -309,19 +342,20 @@ CommandLine::PrintHelp
 
   for ( KeyActionGroupListType::const_iterator grp = this->m_KeyActionGroupList.begin(); grp != this->m_KeyActionGroupList.end(); ++grp )
     {
-    const std::string& name = (*grp)->m_Name;
-
-    size_t indent = 0;
-    if ( name != "MAIN" )
+    if ( ! (*grp)->m_KeyActionList.empty() )
       {
-      StdOut << (*grp)->m_Description << "\n\n";
-      indent = 2;
-      }
-
-    const KeyActionListType& kal = (*grp)->m_KeyActionList;
-    for ( KeyActionListType::const_iterator it = kal.begin(); it != kal.end(); ++it )
-      {
-      (*it)->PrintHelp( indent );
+      if ( (((*grp)->GetProperties() & Self::PROPS_ADVANCED)==0) || advanced )
+	{
+	StdOut << (*grp)->m_Description << "\n\n";
+	
+	const size_t indent = 2;
+	
+	const KeyActionListType& kal = (*grp)->m_KeyActionList;
+	for ( KeyActionListType::const_iterator it = kal.begin(); it != kal.end(); ++it )
+	  {
+	  (*it)->PrintHelp( indent, advanced );
+	  }
+	}
       }
     }
   
@@ -388,17 +422,16 @@ CommandLine::PrintWiki
 
   for ( KeyActionGroupListType::const_iterator grp = this->m_KeyActionGroupList.begin(); grp != this->m_KeyActionGroupList.end(); ++grp )
     {
-    const std::string& name = (*grp)->m_Name;
-    if ( name != "MAIN" )
+    if ( ! (*grp)->m_KeyActionList.empty() )
       {
       StdOut << "=== " << (*grp)->m_Description << " ===\n\n";
-      }
-
-    const KeyActionListType& kal = (*grp)->m_KeyActionList;
-    for ( KeyActionListType::const_iterator it = kal.begin(); it != kal.end(); ++it )
-      {
-      (*it)->PrintWikiWithPrefix();
-      StdOut << "\n";
+      
+      const KeyActionListType& kal = (*grp)->m_KeyActionList;
+      for ( KeyActionListType::const_iterator it = kal.begin(); it != kal.end(); ++it )
+	{
+	(*it)->PrintWikiWithPrefix();
+	StdOut << "\n";
+	}
       }
     }
   

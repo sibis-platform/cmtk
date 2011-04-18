@@ -35,7 +35,9 @@
 #include <System/cmtkCommandLine.h>
 #include <System/cmtkExitException.h>
 #include <System/cmtkConsole.h>
+#include <System/cmtkDebugOutput.h>
 #include <System/cmtkThreads.h>
+#include <System/cmtkDebugOutput.h>
 
 #include <Base/cmtkUniformVolume.h>
 #include <Base/cmtkMathFunctionWrappers.h>
@@ -51,6 +53,10 @@
 #include <math.h>
 #include <queue>
 #include <vector>
+
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
 
 namespace cmtk
 {
@@ -75,9 +81,6 @@ double Logistic( const double x )
 
 } // namespace cmtk
 
-/// Flag for verbose operation.
-bool Verbose = false;
-
 /// The output data type of image operations.
 cmtk::ScalarDataType ResultType = cmtk::TYPE_FLOAT;
 
@@ -90,6 +93,7 @@ bool PaddingFlag = false;
 void
 CallbackSetPaddingValue( const double paddingValue )
 {
+  cmtk::DebugOutput( 2 ) << "CallbackSetPaddingValue\n";
   PaddingValue = paddingValue;
   PaddingFlag = true;
 }
@@ -97,6 +101,7 @@ CallbackSetPaddingValue( const double paddingValue )
 void
 CallbackUnsetPaddingValue()
 {
+  cmtk::DebugOutput( 2 ) << "CallbackUnsetPaddingValue\n";
   PaddingFlag = false;
 }
 
@@ -146,10 +151,11 @@ CheckStackTwoMatchingImages( const char* function )
 void
 CallbackIn( const char** argv, int& argsUsed )
 {
+  cmtk::DebugOutput( 2 ) << "CallbackIn\n";
   argsUsed = 0;
   while ( argv[argsUsed][0] != '-' )
     {
-    cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( argv[argsUsed], Verbose ) );
+    cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( argv[argsUsed] ) );
     if ( !volume || !volume->GetData() )
       {
       cmtk::StdErr << "ERROR: could not read input image " << argv[argsUsed] << "\n";
@@ -167,15 +173,17 @@ CallbackIn( const char** argv, int& argsUsed )
 void
 CallbackOut( const char* argv )
 {
+  cmtk::DebugOutput( 2 ) << "CallbackOut\n";
   if ( CheckStackOneImage( "Out" ) )
     {
-    cmtk::VolumeIO::Write( *(ImageStack.front()), argv, Verbose );
+    cmtk::VolumeIO::Write( *(ImageStack.front()), argv );
     }
 }
 
 void
 CallbackPop()
 {
+  cmtk::DebugOutput( 2 ) << "CallbackPop\n";
   if ( CheckStackOneImage( "Pop" ) )
     {
     ImageStack.pop_front();
@@ -185,6 +193,7 @@ CallbackPop()
 void
 CallbackDup()
 {
+  cmtk::DebugOutput( 2 ) << "CallbackDup\n";
   if ( CheckStackOneImage( "Dup" ) )
     ImageStack.push_front( cmtk::UniformVolume::SmartPtr( ImageStack.front()->Clone() ) );
 }
@@ -198,6 +207,7 @@ CallbackAll()
 void
 CallbackFill( const double value)
 {
+  cmtk::DebugOutput( 2 ) << "CallbackFill\n";
   if ( CheckStackOneImage( "Fill" ) )
     {
     ImageStackType::iterator it = ImageStack.begin();
@@ -218,6 +228,7 @@ CallbackFill( const double value)
 void
 CallbackAbs()
 {
+  cmtk::DebugOutput( 2 ) << "CallbackAbs\n";
   if ( CheckStackOneImage( "Abs" ) )
     {
     ImageStackType::iterator it = ImageStack.begin();
@@ -436,20 +447,30 @@ CallbackScalarMul( const double c )
     const size_t numberOfPixels = p.GetNumberOfPixels();
     
     cmtk::TypedArray::SmartPtr mul( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+    cmtk::TypedArray* mulRef = mul.GetPtr(); // need this to work around GCD / clang limitations
     
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv;
       if ( p.GetDataAt( pv, i ) )
 	{
-	mul->Set( c * pv, i );
+	mulRef->Set( c * pv, i );
 	}
       else
 	{
-	mul->SetPaddingAt( i );
+	mulRef->SetPaddingAt( i );
 	}
       }
+#ifdef CMTK_USE_GCD
+		    } );
+#endif
     
     p.SetData( mul );
     
@@ -474,20 +495,31 @@ CallbackScalarAdd( const double c )
     const size_t numberOfPixels = p.GetNumberOfPixels();
     
     cmtk::TypedArray::SmartPtr add( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+    cmtk::TypedArray* addRef = add.GetPtr(); // need this to work around GCD / clang limitations
+
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv;
       if ( p.GetDataAt( pv, i ) )
 	{
-	add->Set( c + pv, i );
+	addRef->Set( c + pv, i );
 	}
       else
 	{
-	add->SetPaddingAt( i );
+	addRef->SetPaddingAt( i );
 	}
       }
-    
+#ifdef CMTK_USE_GCD
+		    });
+#endif    
+
     p.SetData( add );
     
     if ( ApplyNextToAll )
@@ -511,22 +543,32 @@ CallbackScalarXor( const long int c )
     const size_t numberOfPixels = p.GetNumberOfPixels();
     
     cmtk::TypedArray::SmartPtr out( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+    cmtk::TypedArray* outRef = out.GetPtr();  // need this to work around GCD / clang limitations
     
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv;
       if ( p.GetDataAt( pv, i ) )
 	{
 	const long int iv = static_cast<long int>( pv );
-	out->Set( iv ^ c, i );
+	outRef->Set( iv ^ c, i );
 	}
       else
 	{
-	out->SetPaddingAt( i );
+	outRef->SetPaddingAt( i );
 	}
       }
-    
+#ifdef CMTK_USE_GCD
+		    });
+#endif
+
     p.SetData( out );
 
     if ( ApplyNextToAll )
@@ -550,22 +592,32 @@ CallbackScalarAnd( const long int c )
     const size_t numberOfPixels = p.GetNumberOfPixels();
     
     cmtk::TypedArray::SmartPtr out( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+    cmtk::TypedArray* outRef = out.GetPtr(); // need this to work around GCD / clang limitations
     
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv;
       if ( p.GetDataAt( pv, i ) )
 	{
 	const long int iv = static_cast<long int>( pv );
-	out->Set( iv & c, i );
+	outRef->Set( iv & c, i );
 	}
       else
 	{
-	out->SetPaddingAt( i );
+	outRef->SetPaddingAt( i );
 	}
       }
-    
+#ifdef CMTK_USE_GCD
+		    });
+#endif    
+
     p.SetData( out );
 
     if ( ApplyNextToAll )
@@ -589,20 +641,30 @@ CallbackOneOver()
     const size_t numberOfPixels = p.GetNumberOfPixels();
     
     cmtk::TypedArray::SmartPtr inv( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+    cmtk::TypedArray* invRef = inv.GetPtr(); // need this to work around GCD / clang limitations
     
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv;
       if ( p.GetDataAt( pv, i ) )
 	{
-	inv->Set( 1.0 / pv, i );
+	invRef->Set( 1.0 / pv, i );
 	}
       else
 	{
-	inv->SetPaddingAt( i );
+	invRef->SetPaddingAt( i );
 	}
       }
+#ifdef CMTK_USE_GCD
+		    });
+#endif
     
     p.SetData( inv );
 
@@ -627,20 +689,30 @@ CallbackAdd()
   
   const size_t numberOfPixels = p->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr add( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* addRef = add.GetPtr(); // need this to work around GCD / clang limitations
   
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+		      for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem pv, qv;
     if ( p->GetDataAt( pv, i ) && q->GetDataAt( qv, i ) )
       {
-      add->Set( pv+qv, i );
+      addRef->Set( pv+qv, i );
       }
     else
       {
-      add->SetPaddingAt( i );
+      addRef->SetPaddingAt( i );
       }
     }
+#ifdef CMTK_USE_GCD
+		    });
+#endif
   
   p->SetData( add );
   ImageStack.push_front( p );
@@ -657,26 +729,36 @@ CallbackMul()
 
   const size_t numberOfPixels = p->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr mul( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* mulRef = mul.GetPtr(); // need this to work around GCD / clang limitations
   
   while ( ! ImageStack.empty() )
     {
     cmtk::UniformVolume::SmartPtr q = ImageStack.front();
     ImageStack.pop_front();
     
+#ifdef CMTK_USE_GCD
+    const cmtk::Threads::Stride stride( numberOfPixels );
+    dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numberOfPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
       {
       cmtk::Types::DataItem pv, qv;
       if ( p->GetDataAt( pv, i ) && q->GetDataAt( qv, i ) )
 	{
-	mul->Set( pv*qv, i );
+	mulRef->Set( pv*qv, i );
 	}
       else
 	{
-	mul->SetPaddingAt( i );
+	mulRef->SetPaddingAt( i );
 	}
       }
-    
+#ifdef CMTK_USE_GCD
+		    });
+#endif    
+
     if ( !ApplyNextToAll )
       break;
     }
@@ -700,21 +782,31 @@ CallbackDiv()
   
   const size_t numberOfPixels = p->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr div( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* divRef = div.GetPtr(); // need this to work around GCD / clang limitations
   
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+		      for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem pv, qv;
     if ( p->GetDataAt( pv, i ) && q->GetDataAt( qv, i ) && (qv != 0) )
       {
-      div->Set( pv/qv, i );
+      divRef->Set( pv/qv, i );
       }
     else
       {
-      div->SetPaddingAt( i );
+      divRef->SetPaddingAt( i );
       }
     }
-  
+#ifdef CMTK_USE_GCD
+		  });
+#endif  
+
   p->SetData( div );
   ImageStack.push_front( p );
 }
@@ -732,21 +824,31 @@ CallbackAtan2()
   
   const size_t numberOfPixels = p->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr result( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* resultRef = result.GetPtr(); // need this to work around GCD / clang limitations
   
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+		      for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem pv, qv;
     if ( p->GetDataAt( pv, i ) && q->GetDataAt( qv, i ) && (qv != 0) )
       {
-      result->Set( atan2( qv, pv ), i );
+      resultRef->Set( atan2( qv, pv ), i );
       }
     else
       {
-      result->SetPaddingAt( i );
+      resultRef->SetPaddingAt( i );
       }
     }
-  
+#ifdef CMTK_USE_GCD
+		  });
+#endif  
+
   p->SetData( result );
   ImageStack.push_front( p );
 }
@@ -836,7 +938,7 @@ CallbackMaskAverage()
 
   // second pass: replace values with computed ROI means
 #pragma omp parallel for
-  for ( size_t idx = 0; idx < n; ++idx )
+  for ( int idx = 0; idx < static_cast<int>( n ); ++idx )
     {
     cmtk::Types::DataItem l;
     mskData.Get( l, idx );
@@ -919,19 +1021,19 @@ CallbackSTAPLE( const long int maxIterations )
   imageGrid->SetData( staple.GetResult() );
   ImageStack.push_front( imageGrid );
 
-  if ( Verbose )
+  if ( cmtk::DebugOutput::GetGlobalLevel() > 0 )
     {
-    cmtk::StdErr.printf( "p  " );
+    cmtk::DebugOutput( 1 ) << "p  ";
     for ( size_t i = 0; i < dataPtrs.size(); ++i )
       {
-      cmtk::StdErr.printf( "%.3f ", staple.GetPValue( i ) );
+      cmtk::DebugOutput( 1 ).GetStream().printf( "%.3f ", staple.GetPValue( i ) );
       }
-    cmtk::StdErr.printf( "\nq  " );
+    cmtk::DebugOutput( 1 ).GetStream().printf( "\nq  " );
     for ( size_t i = 0; i < dataPtrs.size(); ++i )
       {
-      cmtk::StdErr.printf( "%.3f ", staple.GetQValue( i ) );
+      cmtk::DebugOutput( 1 ).GetStream().printf( "%.3f ", staple.GetQValue( i ) );
       }
-    cmtk::StdErr.printf( "\n" );
+    cmtk::DebugOutput( 1 ).GetStream().printf( "\n" );
     }
 }
 
@@ -976,19 +1078,28 @@ CallbackStackEntropyLabels()
     ImageStack.pop_front();
     }
   
+  const std::vector<cmtk::UniformVolume::SmartPtr>& vPtrs = volPtrs; // using const reference, we prevent GCD from segfaulting
+
   const size_t numberOfPixels = volPtrs[ 0 ]->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr entropyArray( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* entropyArrayRef = entropyArray.GetPtr(); // need this to work around GCD / clang limitations
 
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for  
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+  for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     std::map<int,unsigned int> labelCount;
 
     size_t totalCount = 0;
-    for ( size_t curVol = 0; curVol < volPtrs.size(); ++curVol )
+    for ( size_t curVol = 0; curVol < vPtrs.size(); ++curVol )
       {
       cmtk::Types::DataItem v;
-      if ( volPtrs[ curVol ]->GetDataAt( v, i ) ) 
+      if ( vPtrs[ curVol ]->GetDataAt( v, i ) ) 
         {
         ++labelCount[ static_cast<int>( v ) ];
 	++totalCount;
@@ -1005,11 +1116,14 @@ CallbackStackEntropyLabels()
 	const double p = factor * it->second;
 	entropy += p * log( p );
 	}
-      entropyArray->Set( -entropy / log( 2.0 ), i );
+      entropyArrayRef->Set( -entropy / log( 2.0 ), i );
       }
     else
-      entropyArray->SetPaddingAt( i );       
+      entropyArrayRef->SetPaddingAt( i );       
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
 
   volPtrs[0]->SetData( entropyArray );
   ImageStack.push_front( volPtrs[0] );
@@ -1035,17 +1149,26 @@ CallbackMaxIndex()
   
   const size_t numberOfPixels = volPtrs[ 0 ]->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr maxArray( cmtk::TypedArray::Create( cmtk::TYPE_SHORT, numberOfPixels ) );
+  cmtk::TypedArray* maxArrayRef = maxArray.GetPtr(); // need this to work around GCD / clang limitations
 
+  const std::vector<cmtk::UniformVolume::SmartPtr>& vPtrs = volPtrs; // using const reference, we prevent GCD from segfaulting
+
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for  
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+  for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     float maxValue = 0;
     short maxIndex = -2;
     cmtk::Types::DataItem v;
     
-    for ( size_t curVol = 0; curVol < volPtrs.size(); ++curVol )
+    for ( size_t curVol = 0; curVol < vPtrs.size(); ++curVol )
       {
-      if ( volPtrs[ curVol ]->GetDataAt( v, i ) ) 
+      if ( vPtrs[ curVol ]->GetDataAt( v, i ) ) 
         {
 	if ( maxIndex < -1 )
 	  {
@@ -1068,8 +1191,11 @@ CallbackMaxIndex()
         }
       }
     
-    maxArray->Set( maxIndex, i ); 
+    maxArrayRef->Set( maxIndex, i ); 
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
   
   volPtrs[0]->SetData( maxArray );
   ImageStack.push_front( volPtrs[0] );
@@ -1094,17 +1220,26 @@ CallbackMaxValue()
   
   const size_t numberOfPixels = volPtrs[ 0 ]->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr maxArray( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* maxArrayRef = maxArray.GetPtr(); // need this to work around GCD / clang limitations
 
+  const std::vector<cmtk::UniformVolume::SmartPtr>& vPtrs = volPtrs; // using const reference, we prevent GCD from segfaulting
+
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for  
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+  for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem maxValue = 0;
     bool maxValueValid = false;
     cmtk::Types::DataItem v;
 
-    for ( size_t curVol = 0; curVol < volPtrs.size(); ++curVol )
+    for ( size_t curVol = 0; curVol < vPtrs.size(); ++curVol )
       {
-      if ( volPtrs[ curVol ]->GetDataAt( v, i ) ) 
+      if ( vPtrs[ curVol ]->GetDataAt( v, i ) ) 
         {
 	if ( maxValueValid )
 	  {
@@ -1119,8 +1254,11 @@ CallbackMaxValue()
       }
     
     
-    maxArray->Set( maxValue, i ); 
+    maxArrayRef->Set( maxValue, i ); 
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
   
   volPtrs[0]->SetData( maxArray );
   ImageStack.push_front( volPtrs[0] );
@@ -1145,17 +1283,26 @@ CallbackMinValue()
   
   const size_t numberOfPixels = volPtrs[ 0 ]->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr minArray( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* minArrayRef = minArray.GetPtr(); // need this to work around GCD / clang limitations
 
+  const std::vector<cmtk::UniformVolume::SmartPtr>& vPtrs = volPtrs; // using const reference, we prevent GCD from segfaulting
+
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for  
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+  for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem minValue = 0;
     bool minValueValid = false;
     cmtk::Types::DataItem v;
 
-    for ( size_t curVol = 0; curVol < volPtrs.size(); ++curVol )
+    for ( size_t curVol = 0; curVol < vPtrs.size(); ++curVol )
       {
-      if ( volPtrs[ curVol ]->GetDataAt( v, i ) ) 
+      if ( vPtrs[ curVol ]->GetDataAt( v, i ) ) 
         {
 	if ( minValueValid )
 	  {
@@ -1168,10 +1315,12 @@ CallbackMinValue()
 	  }
         }
       }
-    
-    
-    minArray->Set( minValue, i ); 
+       
+    minArrayRef->Set( minValue, i );
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
   
   volPtrs[0]->SetData( minArray );
   ImageStack.push_front( volPtrs[0] );
@@ -1196,20 +1345,32 @@ CallbackContractLabels()
   
   const size_t numberOfPixels = volPtrs[ 0 ]->GetNumberOfPixels();
   cmtk::TypedArray::SmartPtr outArray( cmtk::TypedArray::Create( ResultType, numberOfPixels ) );
+  cmtk::TypedArray* outArrayRef = outArray.GetPtr();
 
+  const std::vector<cmtk::UniformVolume::SmartPtr>& vPtrs = volPtrs; // using const reference, we prevent GCD from segfaulting
+
+#ifdef CMTK_USE_GCD
+  const cmtk::Threads::Stride stride( numberOfPixels );
+  dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+#else
 #pragma omp parallel for  
-  for ( size_t i = 0; i < numberOfPixels; ++i )
+  for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
+#endif
     {
     cmtk::Types::DataItem v = 0;
 
-    for ( size_t curVol = 0; curVol < volPtrs.size(); ++curVol )
+    for ( size_t curVol = 0; curVol < vPtrs.size(); ++curVol )
       {
-      if ( volPtrs[ curVol ]->GetDataAt( v, i ) && v ) 
+      if ( vPtrs[ curVol ]->GetDataAt( v, i ) && v ) 
 	break;
       }
         
-    outArray->Set( v, i );
+    outArrayRef->Set( v, i );
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
   
   volPtrs[0]->SetData( outArray );
   ImageStack.push_front( volPtrs[0] );
@@ -1303,14 +1464,14 @@ CallbackCombinePCA()
     }
   ev *= 1.0 / ev.EuclidNorm();
   
-  if ( Verbose )
+  if ( cmtk::DebugOutput::GetGlobalLevel() > 0 )
     {
-    cmtk::StdErr << "Principal eigenvector (normalized):\n";
+    cmtk::DebugOutput( 1 ) << "Principal eigenvector (normalized):\n";
     for ( size_t l = 0; l < numberOfImages; ++l )
       {
-      cmtk::StdErr.printf( "%f\t", ev[l] );
+      cmtk::DebugOutput( 1 ).GetStream().printf( "%f\t", ev[l] );
       }
-    cmtk::StdErr << "\n";
+    cmtk::DebugOutput( 1 ) << "\n";
     }
   
   // project all pixel vectors onto dominant component  
@@ -1346,8 +1507,6 @@ doMain( const int argc, const char *argv[] )
 		       "Results of all operations are put back onto the stack, where they can be further processed or written back to image files." );
 
     typedef cmtk::CommandLine::Key Key;
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Be verbose" );
-
     cl.BeginGroup( "Input/output", "Input/output operations" );
     cl.AddCallback( Key( "in" ), CallbackIn, "Read input image(s) to top of stack" );
     cl.AddCallback( Key( "out" ), CallbackOut, "Write output image from top of stack (but leave it on the stack)" );

@@ -43,6 +43,7 @@ SET(cmtkBase_SRCS
   cmtkDataGrid_Crop.cxx
   cmtkDataGridFilter.cxx
   cmtkDataGridConnectedComponents.cxx
+  cmtkDataGridLocalCorrelation.cxx
   cmtkDataGridMorphologicalOperators.cxx
   cmtkDataTypeTraits.cxx
   cmtkDeformationField.cxx
@@ -61,7 +62,7 @@ SET(cmtkBase_SRCS
   cmtkImageOperationDownsample.cxx
   cmtkImageOperationHistogramEqualization.cxx
   cmtkImageOperationMapValues.cxx
-  cmtkImageOperationMedianFilter.cxx
+  cmtkImageOperationRegionFilter.cxx
   cmtkImageOperationMedialSkeleton.cxx
   cmtkImageOperationScaleToRange.cxx
   cmtkImageOperationThreshold.cxx
@@ -129,4 +130,4 @@ INSTALL(TARGETS cmtkBase
 
 FILE(GLOB files_h "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 FILE(GLOB files_txx "${CMAKE_CURRENT_SOURCE_DIR}/*.txx")
-INSTALL(FILES ${files_h} ${files_txx}  DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/cmtk/Base/ COMPONENT headers)
+INSTALL(FILES ${files_h} ${files_txx}  DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/Base/ COMPONENT headers)

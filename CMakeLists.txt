@@ -41,8 +41,8 @@ SET(CMAKE_OVERRIDE_COMPILER_MISMATCH 1)
 
 PROJECT(CMTK)
 SET(CMTK_VERSION_MAJOR "1")
-SET(CMTK_VERSION_MINOR "6")
-SET(CMTK_VERSION_PATCH "1")
+SET(CMTK_VERSION_MINOR "7")
+SET(CMTK_VERSION_PATCH "0")
 
 SET(CMTK_VERSION_STRING "${CMTK_VERSION_MAJOR}.${CMTK_VERSION_MINOR}.${CMTK_VERSION_PATCH}")
 
@@ -241,24 +241,41 @@ ENDIF(MINGW)
 #-----------------------------------------------------------------------------
 # Check for, and configure, OpenMP
 
-IF (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
-  MESSAGE("Warning.  We need at least CMake 2.6.2 to check for OpenMP support. You have version ${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION}")
-ELSE (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
-  FIND_PACKAGE(OpenMP)
-  IF(OPENMP_FOUND)
-    OPTION(CMTK_USE_OPENMP "Use OpenMP for SMP parallelism" ON)
-    MARK_AS_ADVANCED(CMTK_USE_OPENMP)
+IF(NOT DEFINED CMTK_USE_OPENMP)
+  IF (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
+    MESSAGE("Warning.  We need at least CMake 2.6.2 to check for OpenMP support. You have version ${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION}")
+  ELSE (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
+    FIND_PACKAGE(OpenMP)
+    IF(OPENMP_FOUND)
+      OPTION(CMTK_USE_OPENMP "Use OpenMP for SMP parallelism" ON)
+      MARK_AS_ADVANCED(CMTK_USE_OPENMP)
+      
+      IF(NOT CMTK_BUILD_SMP)
+	SET(CMTK_USE_OPENMP OFF)
+      ENDIF(NOT CMTK_BUILD_SMP)
+    ENDIF(OPENMP_FOUND)
+  ENDIF (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
+ENDIF(NOT DEFINED CMTK_USE_OPENMP)
 
-    IF(NOT CMTK_BUILD_SMP)
-      SET(CMTK_USE_OPENMP OFF)
-    ENDIF(NOT CMTK_BUILD_SMP)
+IF(CMTK_USE_OPENMP)
+  SET(CMTK_REQUIRED_CXX_FLAGS "${CMTK_REQUIRED_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
+  SET(CMTK_REQUIRED_LINK_FLAGS "${CMTK_REQUIRED_LINK_FLAGS} ${OpenMP_C_FLAGS}")
+ENDIF(CMTK_USE_OPENMP)
 
-    IF(CMTK_USE_OPENMP)
-      SET(CMTK_REQUIRED_CXX_FLAGS "${CMTK_REQUIRED_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-      SET(CMTK_REQUIRED_LINK_FLAGS "${CMTK_REQUIRED_LINK_FLAGS} ${OpenMP_C_FLAGS}")
-    ENDIF(CMTK_USE_OPENMP)
-  ENDIF(OPENMP_FOUND)
-ENDIF (${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION} STRLESS 2.6.2)
+#-----------------------------------------------------------------------------
+# Check for, and configure, Grand Central Dispatch
+
+CHECK_INCLUDE_FILES(dispatch/dispatch.h HAVE_DISPATCH_H)
+IF(HAVE_DISPATCH_H)
+  OPTION(CMTK_USE_GCD "Use Grand Central Dispatch for SMP parallelism with system-level load balancing" ON)
+  
+  IF(NOT CMTK_BUILD_SMP)
+    SET(CMTK_USE_GCD OFF)
+  ENDIF(NOT CMTK_BUILD_SMP)
+  
+  IF(CMTK_USE_GCD)
+  ENDIF(CMTK_USE_GCD)
+ENDIF(HAVE_DISPATCH_H)
 
 #-----------------------------------------------------------------------------
 # Check for, and configure, OpenCL
@@ -298,7 +315,7 @@ ENDIF(CMTK_USE_CUDA)
 # "const char string[10];"
 
 INCLUDE(${CMAKE_ROOT}/Modules/CheckCXXSourceCompiles.cmake)
-CHECK_CXX_SOURCE_COMPILES("int main() { int size = 10; char string[size]; }" COMPILER_VAR_AUTO_ARRAYSIZE)
+CHECK_CXX_SOURCE_COMPILES("class A {}; class B : public A {}; int main() { int size = 10; B array[size]; }" COMPILER_VAR_AUTO_ARRAYSIZE)
 IF(COMPILER_VAR_AUTO_ARRAYSIZE)
   ADD_DEFINITIONS(-DCMTK_VAR_AUTO_ARRAYSIZE)
 ENDIF(COMPILER_VAR_AUTO_ARRAYSIZE)
@@ -368,14 +385,6 @@ MARK_AS_ADVANCED(CMTK_NUMERICS_DOUBLE)
 
 #-----------------------------------------------------------------------------
 # Add an option to use or not use zlib library
-
-# clear cache if configured to use cmtkZlib with a previous, broken CMake file
-IF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
-  MESSAGE( STATUS "Clearing invalid zlib configuration" )
-  SET(ZLIB_LIBRARY NOTFOUND CACHE STRING "" FORCE)
-  SET(ZLIB_INCLUDE_DIR NOTFOUND CACHE STRING "" FORCE)
-  SET(ZCONF_INCLUDE_DIR "" CACHE STRING "" FORCE)
-ENDIF(${ZLIB_LIBRARY} MATCHES ".*cmtkZlib.*" )
 
 OPTION(CMTK_BUILD_ZLIB "Build bundled zlib library, even if system zlib exists" OFF)
 FIND_PACKAGE(ZLIB)
@@ -449,7 +458,7 @@ IF(CMTK_USE_DCMTK)
   SET(DCMTK_BINARY_ROOT ${CMAKE_CURRENT_BINARY_DIR}/Utilities/dcmtk)
   SET(DCMTK_INCLUDE_DIR "${DCMTK_SOURCE_ROOT}")
   SET(DCMTK_INCLUDE_DIRS "${DCMTK_BINARY_ROOT};${DCMTK_INCLUDE_DIR};${DCMTK_INCLUDE_DIR}/dcmtk/dcmjpeg;${DCMTK_INCLUDE_DIR}/dcmtk/dcmimage;${DCMTK_INCLUDE_DIR}/dcmtk/dcmimgle;${DCMTK_INCLUDE_DIR}/dcmtk/dcmdata;${DCMTK_INCLUDE_DIR}/dcmtk/ofstd")
-  SET(DCMTK_LIBRARIES "D4CMTK")
+  SET(DCMTK_LIBRARIES "D4CMTK" CACHE INTERNAL "The bundled DCMTK library.")
   SET(CMAKE_DCMDICTPATH ${DCMTK_SOURCE_ROOT})
   
   ADD_DEFINITIONS(-DCMTK_HAVE_DCMTK)
@@ -502,8 +511,8 @@ OPTION(CMTK_BUILD_NRRD "Build NrrdIO library for NRRD import/export" ON)
 
 IF(CMTK_BUILD_NRRD)
   ADD_DEFINITIONS(-DCMTK_BUILD_NRRD -DTEEM_ZLIB)
-  SET(NRRD_LIBRARIES "NrrdIO")
-  SET(NRRD_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/NrrdIO)
+  SET(NRRD_LIBRARIES "NrrdIO" CACHE INTERNAL "The library name for the NrrdIO library")
+  SET(NRRD_INCLUDE_DIRS ${CMAKE_CURRENT_BINARY_DIR}/Utilities/NrrdIO ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/NrrdIO)
 ENDIF(CMTK_BUILD_NRRD)
 
 #-----------------------------------------------------------------------------
@@ -516,10 +525,6 @@ INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/cmtkConfigureCPack.cmake)
 # Configure bundled utilities.
 
 ADD_SUBDIRECTORY(Utilities)
-
-SET(MXML_LIBRARIES "mxml")
-SET(MXML_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utilities/mxml")
-
 
 #-----------------------------------------------------------------------------
 # Add an option to enable or disable QT support and GUI applications
@@ -571,7 +576,7 @@ INCLUDE_DIRECTORIES(
   ${CMTK_INCLUDE_DIRS_BUILD_TREE}
   ${DCMTK_INCLUDE_DIRS}
   ${QT_INCLUDE_DIR} ${QT_INCLUDE_PATH}
-  ${NRRD_INCLUDE_DIR}
+  ${NRRD_INCLUDE_DIRS}
   ${MXML_INCLUDE_DIR}
   ${SQLITE_INCLUDE_DIR}
   ${ZCONF_INCLUDE_DIR}
@@ -585,7 +590,7 @@ LINK_DIRECTORIES(
   ${CMAKE_CURRENT_BINARY_DIR} ${DCMTK_LIBRARY_DIR}
   )
 
-SET(CMTK_SYSTEM_LIBRARIES ${DCMTK_LIBRARIES} ${DCMTK_LIBRARIES_EXTRA} ${NRRD_LIBRARIES} ${MXML_LIBRARIES} ${ZLIB_LIBRARIES} ${CMAKE_THREAD_LIBS})
+SET(CMTK_SYSTEM_LIBRARIES ${CMAKE_THREAD_LIBS})
 
 #-----------------------------------------------------------------------------
 # Dispatch the build into the proper subdirectories.
@@ -606,7 +611,7 @@ CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/CTestCustom.ctest.in ${CMAKE_CURRENT_
 
 # Copy the UseCMTK.cmake file to the binary tree for backward compatability.
 CONFIGURE_FILE(${CMTK_SOURCE_DIR}/UseCMTK.cmake.in ${CMTK_BINARY_DIR}/UseCMTK.cmake COPYONLY IMMEDIATE)
-INSTALL(FILES ${CMAKE_CURRENT_BINARY_DIR}/UseCMTK.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR}/lib COMPONENT libraries)
+INSTALL(FILES ${CMAKE_CURRENT_BINARY_DIR}/UseCMTK.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT libraries)
 
 # Create the CMTKConfig.cmake file containing the CMTK configuration.
 INCLUDE(${CMTK_SOURCE_DIR}/cmtkGenerateCMTKConfig.cmake)
@@ -645,4 +650,4 @@ ENDIF(CMTK_BUILD_SHARED_LIBS)
 
 # Save library dependencies.
 EXPORT_LIBRARY_DEPENDENCIES(${CMTK_BINARY_DIR}/CMTKLibraryDepends.cmake)
-INSTALL(FILES ${CMTK_BINARY_DIR}/CMTKLibraryDepends.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR}/lib COMPONENT libraries)
+INSTALL(FILES ${CMTK_BINARY_DIR}/CMTKLibraryDepends.cmake DESTINATION ${CMTK_INSTALL_LIB_DIR} COMPONENT libraries)

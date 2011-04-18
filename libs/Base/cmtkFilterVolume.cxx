@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -129,14 +129,6 @@ FilterVolume::GaussianFilter
   return filtered;
 }
 
-void 
-printBlock
-( Types::DataItem block[COUPE_BLOCK_SIZE] )
-{
-  for ( int i = 0; i < COUPE_BLOCK_SIZE; i++ )
-    std::cout << block[i] << "   ";
-}
-
 TypedArray::SmartPtr
 FilterVolume
 ::RohlfingFilter
@@ -191,7 +183,7 @@ FilterVolume
   Progress::Begin( 0, dimsZ, 1, "Rohlfing Intensity-Consistent Filter" );
 
 #pragma omp parallel for
-  for ( unsigned int z = 0; z < dimsZ; ++z ) 
+  for ( int z = 0; z < static_cast<int>( dimsZ ); ++z ) 
     {      
     size_t offset = z * dimsX * dimsY;
 
@@ -297,7 +289,7 @@ FilterVolume::StudholmeFilter
   
   Progress::Begin( 0, numberOfRows, 1, "Studholme Intensity-Consistent Filter" );
 #pragma omp parallel for
-  for ( unsigned int row = 0; row < numberOfRows; ++row ) 
+  for ( int row = 0; row < static_cast<int>( numberOfRows ); ++row ) 
     {
     const unsigned int y = row % dimsY;
     const unsigned int z = row / dimsY;
@@ -498,7 +490,7 @@ FilterVolume::StudholmeFilter
 	      Types::DataItem value;
 	      if ( inputData->Get( value, srcOffset ) ) 
 		{
-		float prob = it->Coefficient;
+		float prob = static_cast<float>( it->Coefficient );
 		
 		std::list<TypedArray::SmartPtr>::iterator subjectIt = subjectData.begin();
 		while ( subjectIt != subjectData.end() ) 
@@ -507,7 +499,7 @@ FilterVolume::StudholmeFilter
 		  if ( (*subjectIt)->Get( valueSubj, srcOffset ) )
 		    {
 		    const size_t binY = histogram.ValueToBinY( valueSubj );
-		    prob *= histogram.GetBin( binX, binY ) / (*avgHistogram)[binX];
+		    prob *= static_cast<float>( histogram.GetBin( binX, binY ) / (*avgHistogram)[binX] );
 		    }
 		  ++subjectIt;
 		  }
@@ -535,6 +527,32 @@ FilterVolume::StudholmeFilter
   Progress::Done();
   
   return filtered;
+}
+
+Types::DataItem
+FilterVolume::Mean
+( TypedArray::SmartPtr items, const int numItems )
+{
+  Types::DataItem sum = 0.0;
+  Types::DataItem curItem;
+  for ( int i = 0; i < numItems; i++ ) {
+    items->Get(curItem, i);
+    sum += curItem;
+  }
+  return sum / numItems;
+}
+
+Types::DataItem
+FilterVolume::Variance
+( TypedArray::SmartPtr items, const int numItems, const Types::DataItem mean )
+{
+  Types::DataItem sum = 0.0;
+  Types::DataItem curItem;
+  for ( int i = 0; i < numItems; i++ ) {
+    items->Get(curItem, i);
+    sum += pow( curItem - mean, 2 );
+  }
+  return sum / numItems;
 }
 
 } // namespace cmtk

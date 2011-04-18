@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -44,7 +44,9 @@
 #include <IO/cmtkVolumeIO.h>
 #include <IO/cmtkXformListIO.h>
 
-bool Verbose = false;
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
 
 bool WarpOnly = false;
 
@@ -89,7 +91,6 @@ doMain ( const int argc, const char* argv[] )
     cl.SetProgramInfo( cmtk::CommandLine::PRG_CATEG, "CMTK.Data Processing" );
 
     typedef cmtk::CommandLine::Key Key;    
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode on." );
 
     cl.BeginGroup( "operation", "Operating Options" );
     cmtk::CommandLine::EnumGroup<cmtk::XformToScalarMode>::SmartPtr modeGroup = cl.AddEnum( "mode", &Mode, "Mode of operation: type of scalar measure to be extracted." );
@@ -120,7 +121,7 @@ doMain ( const int argc, const char* argv[] )
     throw cmtk::ExitException( 1 );
     }
 
-  cmtk::UniformVolume::SmartPtr scalarImage( cmtk::VolumeIO::ReadGridOriented( InputGridPath, Verbose ) );
+  cmtk::UniformVolume::SmartPtr scalarImage( cmtk::VolumeIO::ReadGridOriented( InputGridPath ) );
   if ( ! scalarImage ) 
     {
     cmtk::StdErr << "Could not read grid from image " << InputGridPath << "\n";
@@ -128,13 +129,21 @@ doMain ( const int argc, const char* argv[] )
     }
   scalarImage->CreateDataArray( DataType );
 
-  cmtk::XformList xformList = cmtk::XformListIO::MakeFromStringList( InputXformPaths );
-  cmtk::XformList xformListAffine = xformList.MakeAllAffine();
-  
-  const cmtk::DataGrid::IndexType& dims = scalarImage->GetDims();
+  const cmtk::XformList xformList = cmtk::XformListIO::MakeFromStringList( InputXformPaths );
+  const cmtk::XformList& xformListRef = xformList; // workaround for GCD segfaults
+  const cmtk::XformList xformListAffine = xformList.MakeAllAffine();
+  const cmtk::XformList& xformListAffineRef = xformListAffine; // workaround for GCD segfaults
+
+  cmtk::UniformVolume* image = scalarImage.GetPtr();
+  const cmtk::DataGrid::IndexType& dims = image->GetDims();
+
+#ifdef CMTK_USE_GCD
+  dispatch_apply( dims[2], dispatch_get_global_queue(0, 0), ^(size_t z){
+#else
 #pragma omp parallel for
   for ( int z = 0; z < dims[2]; ++z )
     {
+#endif
     size_t offset = z * dims[0] * dims[1];
     for ( int y = 0; y < dims[1]; ++y )
       {
@@ -145,7 +154,7 @@ doMain ( const int argc, const char* argv[] )
 	const cmtk::UniformVolume::CoordinateVectorType v0( v );
 
 	// Apply transformation and subtract original coordinate
-	xformList.ApplyInPlace( v );
+	xformListRef.ApplyInPlace( v );
 	v -= v0;
 
 	// Is this is a B-spline warp and we're only interesting in the nonrigid component?
@@ -153,7 +162,7 @@ doMain ( const int argc, const char* argv[] )
 	  {
 	  // Transform current location also using affine transformation
 	  cmtk::Vector3D vAffine( v0 );
-	  xformListAffine.ApplyInPlace( vAffine );
+	  xformListAffineRef.ApplyInPlace( vAffine );
 	  vAffine -= v0;
 	  
 	  // subtract affine-transformed from total transformed
@@ -162,19 +171,22 @@ doMain ( const int argc, const char* argv[] )
 	
 	switch ( Mode )
 	  {
-	  case cmtk::X2S_EXTRACT_X: scalarImage->SetDataAt( v[0], offset ); break;
-	  case cmtk::X2S_EXTRACT_Y: scalarImage->SetDataAt( v[1], offset ); break;
-	  case cmtk::X2S_EXTRACT_Z: scalarImage->SetDataAt( v[2], offset ); break;
-	  case cmtk::X2S_MAGNITUDE: scalarImage->SetDataAt( v.RootSumOfSquares(), offset ); break;
+	  case cmtk::X2S_EXTRACT_X: image->SetDataAt( v[0], offset ); break;
+	  case cmtk::X2S_EXTRACT_Y: image->SetDataAt( v[1], offset ); break;
+	  case cmtk::X2S_EXTRACT_Z: image->SetDataAt( v[2], offset ); break;
+	  case cmtk::X2S_MAGNITUDE: image->SetDataAt( v.RootSumOfSquares(), offset ); break;
 	  default: break;
 	  }
 	}
       }
     }
+#ifdef CMTK_USE_GCD
+);
+#endif
 
   if ( OutImagePath ) 	 
     {
-    cmtk::VolumeIO::Write( *scalarImage, OutImagePath, Verbose );
+    cmtk::VolumeIO::Write( *scalarImage, OutImagePath );
     }
 
   return 0;

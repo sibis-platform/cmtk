@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -31,6 +31,8 @@
 */
 
 #include "cmtkGroupwiseRegistrationOutput.h"
+
+#include <System/cmtkDebugOutput.h>
 
 #include <IO/cmtkGroupwiseRegistrationFunctionalIO.h>
 #include <IO/cmtkClassStream.h>
@@ -64,7 +66,7 @@ GroupwiseRegistrationOutput::WriteGroupwiseArchive( const char* path ) const
       if ( this->m_OutputRootDirectory )
 	{
 	char completePath[PATH_MAX];
-	snprintf( completePath, sizeof( completePath ), "%s/%s", this->m_OutputRootDirectory, path );
+	snprintf( completePath, sizeof( completePath ), "%s%c%s", this->m_OutputRootDirectory, (int)CMTK_PATH_SEPARATOR, path );
 	stream.Open( completePath, ClassStream::WRITE );
 	}
       else
@@ -97,7 +99,7 @@ GroupwiseRegistrationOutput::WriteXformsSeparateArchives
 	Study::SmartPtr refstudy;
 	if ( this->m_OutputRootDirectory  && ! this->m_ExistingTemplatePath )
 	  {
-	  snprintf( fullPath, sizeof( fullPath ), "%s/%s", this->m_OutputRootDirectory, templatePath );
+	  snprintf( fullPath, sizeof( fullPath ), "%s%c%s", this->m_OutputRootDirectory, CMTK_PATH_SEPARATOR, templatePath );
 	  refstudy = slist.AddStudy( fullPath );
 	  }
 	else
@@ -122,11 +124,11 @@ GroupwiseRegistrationOutput::WriteXformsSeparateArchives
 	
 	if ( this->m_OutputRootDirectory )
 	  {
-	  snprintf( fullPath, sizeof( fullPath ), "%s/%s/target-%03d.list", this->m_OutputRootDirectory, path, (int)img );
+	  snprintf( fullPath, sizeof( fullPath ), "%s%c%s%ctarget-%03d.list", this->m_OutputRootDirectory, CMTK_PATH_SEPARATOR, path, CMTK_PATH_SEPARATOR, (int)img );
 	  }
 	else
 	  {
-	  snprintf( fullPath, sizeof( fullPath ), "%s/target-%03d.list", path, (int)img );
+	  snprintf( fullPath, sizeof( fullPath ), "%s%ctarget-%03d.list", path, CMTK_PATH_SEPARATOR, (int)img );
 	  }
 	ClassStreamStudyList::Write( fullPath, &slist );
 	}
@@ -154,7 +156,7 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
       {
       if ( ! templateGrid->GetData() )
 	{
-	UniformVolume::SmartPtr readImage( VolumeIO::ReadOriented( templateGrid->m_MetaInformation[META_FS_PATH].c_str(), false /*verbose*/ ) );
+	UniformVolume::SmartPtr readImage( VolumeIO::ReadOriented( templateGrid->m_MetaInformation[META_FS_PATH].c_str() ) );
 	templateGrid->SetData( readImage->GetData() );
 	}
 
@@ -170,10 +172,8 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
       count->Fill( 0 );
       }
 
-    if ( this->m_Verbose )
-      {
-      StdErr << "Reformating output images ";
-      }
+    DebugOutput( 1 ) << "Reformating output images\n";
+
 #ifdef CMTK_BUILD_MPI
     const size_t idxFrom = MPI::COMM_WORLD.Get_rank();
     const size_t idxSkip = MPI::COMM_WORLD.Get_size();
@@ -185,7 +185,7 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
       {
       UniformVolume::SmartPtr floatingVolume = this->m_Functional->GetOriginalTargetImage( idx );
       if ( !floatingVolume->GetData() )
-	floatingVolume = UniformVolume::SmartPtr( VolumeIO::ReadOriented( floatingVolume->m_MetaInformation[META_FS_PATH].c_str(), false /*verbose*/ ) );
+	floatingVolume = UniformVolume::SmartPtr( VolumeIO::ReadOriented( floatingVolume->m_MetaInformation[META_FS_PATH].c_str() ) );
       
       cmtk::ReformatVolume reformat;
       reformat.SetReferenceVolume( templateGrid );
@@ -203,13 +203,9 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
 	reformat.SetWarpXform( warpXform );
       
       UniformVolume::SmartPtr ref( reformat.PlainReformat() );
-      if ( this->m_Verbose )
-	{
-	StdErr << ".";
-	}
       const TypedArray* data = ref->GetData();
 #pragma omp parallel for
-      for ( size_t i = 0; i < numberOfPixels; ++i )
+      for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
 	{
 	Types::DataItem v;
 	if ( data->Get( v, i ) )
@@ -218,10 +214,6 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
 	  ++countPtr[i];
 	  }
 	}
-      }
-    if ( this->m_Verbose )
-      {
-      StdErr << " done\n";
       }
 
 #ifdef CMTK_BUILD_MPI
@@ -241,7 +233,7 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
 #endif
       {
 #pragma omp parallel for
-      for ( size_t i = 0; i < numberOfPixels; ++i )
+      for ( int i = 0; i < static_cast<int>( numberOfPixels ); ++i )
 	{
 	if ( countPtr[i] )
 	  averagePtr[i] /= countPtr[i];
@@ -253,12 +245,12 @@ GroupwiseRegistrationOutput::WriteAverageImage( const char* path, const cmtk::In
       if ( this->m_OutputRootDirectory )
 	{
 	char fullPath[PATH_MAX];
-	snprintf( fullPath, sizeof( fullPath ), "%s/%s", this->m_OutputRootDirectory, path );
-	VolumeIO::Write( *templateGrid, fullPath, this->m_Verbose );
+	snprintf( fullPath, sizeof( fullPath ), "%s%c%s", this->m_OutputRootDirectory, CMTK_PATH_SEPARATOR, path );
+	VolumeIO::Write( *templateGrid, fullPath );
 	}
       else
 	{
-	VolumeIO::Write( *templateGrid, path, this->m_Verbose );
+	VolumeIO::Write( *templateGrid, path );
 	}
       }
     }

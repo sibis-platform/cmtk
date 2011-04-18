@@ -1,6 +1,6 @@
 /*
 //
-//  Copyright 2010 SRI International
+//  Copyright 2010-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -37,6 +37,7 @@
 #include <Base/cmtkUnits.h>
 
 #include <System/cmtkProgress.h>
+#include <System/cmtkDebugOutput.h>
 
 #ifdef CMTK_BUILD_DEMO
 #  include <IO/cmtkVolumeIO.h>
@@ -59,7 +60,7 @@ cmtk::SimpleLevelset
 
 void
 cmtk::SimpleLevelset
-::Evolve( const int numberOfIterations, const bool forceIterations, const bool verbose )
+::Evolve( const int numberOfIterations, const bool forceIterations )
 {
   const size_t numberOfPixels = this->m_Volume->GetNumberOfPixels();
   size_t nInsideOld = 0, nInside = 1;
@@ -75,7 +76,7 @@ cmtk::SimpleLevelset
 
     this->m_Levelset->SetData( UniformVolumeFilter( this->m_Levelset ).GetDataGaussFiltered( this->m_FilterSigma ) );
 #pragma omp parallel for reduction(+:nInside) reduction(+:insideSum) reduction(+:outsideSum)
-    for ( size_t n = 0; n < numberOfPixels; ++n )
+    for ( int n = 0; n < static_cast<int>( numberOfPixels ); ++n )
       {
       if ( this->m_Levelset->GetDataAt( n ) > 0 )
 	{
@@ -92,11 +93,10 @@ cmtk::SimpleLevelset
     const Types::DataItem mInside = insideSum / nInside;
     const Types::DataItem mOutside = outsideSum / nOutside;
 
-    if ( verbose )
-      std::cerr << it << " IN: " << nInside << "  " << mInside << "  OUT: " << nOutside << "  " << mOutside << "\r";
+    DebugOutput( 1 ) << it << " IN: " << nInside << "  " << mInside << "  OUT: " << nOutside << "  " << mOutside << "\r";
     
 #pragma omp parallel for
-    for ( size_t n = 0; n < numberOfPixels; ++n )
+    for ( int n = 0; n < static_cast<int>( numberOfPixels ); ++n )
       {
       const Types::DataItem data = this->m_Volume->GetDataAt( n );
       const Types::DataItem zInside = fabs( mInside - data );

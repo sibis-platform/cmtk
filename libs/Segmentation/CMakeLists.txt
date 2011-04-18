@@ -1,7 +1,7 @@
 ##
 ##  Copyright 1997-2009 Torsten Rohlfing
 ##
-##  Copyright 2004-2010 SRI International
+##  Copyright 2004-2011 SRI International
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -43,7 +43,7 @@ SET(cmtkSegmentation_SRCS
 
 ADD_LIBRARY(cmtkSegmentation ${cmtkSegmentation_SRCS})
 
-TARGET_LINK_LIBRARIES(cmtkSegmentation cmtkBase cmtkSystem cmtkNumerics )
+TARGET_LINK_LIBRARIES(cmtkSegmentation cmtkRegistration cmtkBase cmtkSystem cmtkNumerics )
 
 IF(CMTK_LIBRARY_PROPERTIES)
   SET_TARGET_PROPERTIES(cmtkSegmentation PROPERTIES ${CMTK_LIBRARY_PROPERTIES})
@@ -56,4 +56,4 @@ INSTALL(TARGETS cmtkSegmentation
 
 FILE(GLOB files_h "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 FILE(GLOB files_txx "${CMAKE_CURRENT_SOURCE_DIR}/*.txx")
-INSTALL(FILES ${files_h} ${files_txx} DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/cmtk/Segmentation COMPONENT headers)
+INSTALL(FILES ${files_h} ${files_txx} DESTINATION ${CMTK_INSTALL_INCLUDE_DIR}/Segmentation COMPONENT headers)

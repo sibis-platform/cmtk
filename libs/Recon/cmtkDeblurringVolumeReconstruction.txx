@@ -34,6 +34,13 @@
 
 #include <Base/cmtkHistogramBase.h>
 
+#include <System/cmtkConsole.h>
+
+#undef CMTK_USE_GCD
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
+
 template<class TPSF>
 void
 DeblurringVolumeReconstruction<TPSF>
@@ -59,8 +66,14 @@ DeblurringVolumeReconstruction<TPSF>
     const AffineXform* correctedToPassXform = AffineXform::SmartPtr::DynamicCastFrom( this->m_TransformationsToPassImages[pass] );
     const AffineXform* passToCorrectedXform = AffineXform::SmartPtr::DynamicCastFrom( this->m_TransformationsToPassImages[pass] )->GetInverse();
 
+#ifdef CMTK_USE_GCD
+    const size_t stride = passImageDimsXYZ / (2 * Threads::GetNumberOfProcessors() );
+    dispatch_apply( passImageDimsXYZ / stride, dispatch_get_global_queue(0, 0), ^(size_t i ) 
+		    { const size_t last = std::min( stride * (i+1), passImageDimsXYZ ); for ( size_t offset = i * stride; offset < last; ++offset )
+#else
 #pragma omp parallel for
-    for ( size_t offset = 0; offset < passImageDimsXYZ; ++offset )
+    for ( int offset = 0; offset < static_cast<int>( passImageDimsXYZ ); ++offset )
+#endif
       {
       const int curPassVox[3] = { (offset % passImageDimsXY) % passImageDimsX, (offset % passImageDimsXY) / passImageDimsX, (offset / passImageDimsXY) };
       
@@ -105,8 +118,7 @@ DeblurringVolumeReconstruction<TPSF>
 	    }
 	  }
 	}
-      /* Assign the blurred value to the result
-           */
+      /* Assign the blurred value to the result */
       if ( totalWeight == 0 )
 	result->GetData()->SetPaddingAt( offset );
       else
@@ -114,6 +126,9 @@ DeblurringVolumeReconstruction<TPSF>
       }
     this->m_InterpolatedPassImages.push_back( result );
     }
+#ifdef CMTK_USE_GCD
+		    } );
+#endif
 }
 
 template <class TPSF>
@@ -142,7 +157,7 @@ DeblurringVolumeReconstruction<TPSF>
       const AffineXform* transformationToPassImage = AffineXform::SmartPtr::DynamicCastFrom( this->m_TransformationsToPassImages[pass] );
       
 #pragma omp parallel for
-      for ( size_t offset = 0; offset < numberOfPixels; ++offset )
+      for ( int offset = 0; offset < static_cast<int>( numberOfPixels ); ++offset )
 	{
 	const int corrCenterVox[3] = { (offset % correctedImageDimsXY) % correctedImageDimsX, (offset % correctedImageDimsXY) / correctedImageDimsX, (offset / correctedImageDimsXY) };
 
@@ -300,8 +315,8 @@ DeblurringVolumeReconstruction<TPSF>
     this->m_Function->m_LowestMaxErrorImage = UniformVolume::SmartPtr( this->m_Function->m_CorrectedImage->Clone( true /*copyData*/ ) );
     }
   
-  std::cerr << "f " << f << " MSD " << msd
-	    << " MAX " << this->m_Function->GetMaximumError() 
-	    << " KLD " << this->m_Function->GetOriginalToCorrectedImageKLD( x )
-	    << " LNORM " << lnorm << std::endl;
+  StdOut << "f " << f << " MSD " << msd
+	 << " MAX " << this->m_Function->GetMaximumError() 
+	 << " KLD " << this->m_Function->GetOriginalToCorrectedImageKLD( x )
+	 << " LNORM " << lnorm << "\n";
 }

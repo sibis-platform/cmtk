@@ -1,8 +1,8 @@
 /*
 //
-//  Copyright 1997-2009 Torsten Rohlfing
+//  Copyright 1997-2011 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -52,7 +52,10 @@
 #include <vector>
 #include <string>
 
-bool Verbose = false;
+#ifdef CMTK_USE_GCD
+#  include <dispatch/dispatch.h>
+#endif
+
 bool Mask = false;
 
 const char* RefFileName = NULL;
@@ -75,10 +78,9 @@ doMain ( const int argc, const char *argv[] )
     {
     cmtk::CommandLine cl;
     cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "Transformation to Deformation Field" );
-    cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "Convert parametric rigid or nonrigid transformation to deformation field, sampled at pixel locations of a given refernece image" );
+    cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "Convert parametric rigid or nonrigid transformation to deformation field, sampled at pixel locations of a given reference image" );
     
     typedef cmtk::CommandLine::Key Key;
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode" );
     cl.AddSwitch( Key( 'm', "mask" ), &Mask, true, "Use reference image pixels as a binary mask." );
 
     cl.AddOption( Key( "inversion-tolerance-factor" ), &InversionToleranceFactor, "Factor for numerical tolerance of B-spline inversion [multiples of minimum grid pixel size; default=0.1]" );
@@ -97,18 +99,20 @@ doMain ( const int argc, const char *argv[] )
     }
 
   if ( Mask )
-    volume = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadOriented( RefFileName, Verbose ) );
+    volume = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadOriented( RefFileName ) );
   else
-    volume = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadGridOriented( RefFileName, Verbose ) );
+    volume = cmtk::UniformVolume::SmartPtr( cmtk::VolumeIO::ReadGridOriented( RefFileName ) );
   if ( ! volume ) 
     {
     cmtk::StdErr << "Could not read reference volume " << RefFileName << "\n";
     throw cmtk::ExitException(1);
     }          
 
-  cmtk::XformList xformList = cmtk::XformListIO::MakeFromStringList( InputXformPaths );
+  cmtk::XformList xformList = cmtk::XformListIO::MakeFromStringList( InputXformPaths );  
   xformList.SetEpsilon( InversionToleranceFactor * volume->GetMinDelta() );
   
+  const cmtk::XformList& xformListRef = xformList; // need this to work around GCD bug
+
   if ( Downsample )
     {
     int factors[3] = { 1, 1, 1 };
@@ -132,8 +136,13 @@ doMain ( const int argc, const char *argv[] )
   
   const cmtk::DataGrid::IndexType& dims = volume->GetDims();
   cmtk::Progress::Begin( 0, dims[cmtk::AXIS_Z], 1, "Deformation field generation" );
+
+#ifdef CMTK_USE_GCD
+  dispatch_apply( dims[2], dispatch_get_global_queue(0, 0), ^(size_t z){
+#else
 #pragma omp parallel for
   for ( int z = 0; z < dims[cmtk::AXIS_Z]; ++z )
+#endif
     {
     cmtk::Xform::SpaceVectorType v0, v1;
 
@@ -149,7 +158,7 @@ doMain ( const int argc, const char *argv[] )
 	bool invalid = true;
 	if ( (!Mask) || (volume->GetDataAt( x, y, z ) > 0) )
 	  {
-	  invalid = !xformList.ApplyInPlace( v1 );
+	  invalid = !xformListRef.ApplyInPlace( v1 );
 	  }
 
 	if ( !invalid )
@@ -163,9 +172,13 @@ doMain ( const int argc, const char *argv[] )
 	}
       }
     }
+#ifdef CMTK_USE_GCD
+		  });
+#endif
+
   cmtk::Progress::Done();
 
-  cmtk::XformIO::Write( dfield, OutFileName, Verbose );
+  cmtk::XformIO::Write( dfield, OutFileName );
 
   return 0;
 }

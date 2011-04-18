@@ -35,6 +35,7 @@
 #include <System/cmtkCommandLine.h>
 #include <System/cmtkExitException.h>
 #include <System/cmtkConsole.h>
+#include <System/cmtkDebugOutput.h>
 #include <System/cmtkTimers.h>
 
 #include <Base/cmtkUniformVolume.h>
@@ -47,6 +48,7 @@
 
 #include <Base/cmtkMathFunctionWrappers.h>
 #include <Base/cmtkImageOperation.h>
+#include <Base/cmtkImageOperationConvertType.h>
 #include <Base/cmtkImageOperationFlip.h>
 #include <IO/cmtkImageOperationApplyMask.h>
 #include <Base/cmtkImageOperationErodeDilate.h>
@@ -61,7 +63,7 @@
 #include <Base/cmtkImageOperationSetPadding.h>
 #include <Base/cmtkImageOperationMapValues.h>
 #include <Base/cmtkImageOperationReplace.h>
-#include <Base/cmtkImageOperationMedianFilter.h>
+#include <Base/cmtkImageOperationRegionFilter.h>
 #include <Base/cmtkImageOperationMedialSkeleton.h>
 #include <Base/cmtkImageOperationGaussFilter.h>
 #include <Base/cmtkImageOperationDistanceMap.h>
@@ -76,8 +78,6 @@
 #ifdef HAVE_IEEEFP_H
 #  include <ieeefp.h>
 #endif
-
-bool Verbose = false;
 
 int
 doMain( const int argc, const char* argv[] )
@@ -97,9 +97,10 @@ doMain( const int argc, const char* argv[] )
     cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] infile outfile" );
 
     typedef cmtk::CommandLine::Key Key;
-    cl.AddSwitch( Key( 'v', "verbose" ), &Verbose, true, "Verbose mode" );
 #ifdef CMTK_USE_SQLITE
+    cl.BeginGroup( "Database", "Image/Transformation Database" );
     cl.AddOption( Key( "db" ), &updateDB, "Path to image/transformation database that should be updated with the newly created image." );
+    cl.EndGroup();
 #endif
 
     cl.BeginGroup( "Input", "Input Image Controls" );
@@ -113,6 +114,7 @@ doMain( const int argc, const char* argv[] )
     cl.AddCallback( Key( "short" ), &cmtk::ImageOperationConvertType::NewShort, "16 bits, signed integer" );
     cl.AddCallback( Key( "ushort" ), &cmtk::ImageOperationConvertType::NewUShort, "16 bits, unsigned integer" );
     cl.AddCallback( Key( "int" ), &cmtk::ImageOperationConvertType::NewInt, "32 bits signed integer" );
+    cl.AddCallback( Key( "uint" ), &cmtk::ImageOperationConvertType::NewUInt, "32 bits unsigned integer" );
     cl.AddCallback( Key( "float" ), &cmtk::ImageOperationConvertType::NewFloat, "32 bits floating point" );
     cl.AddCallback( Key( "double" ), &cmtk::ImageOperationConvertType::NewDouble, "64 bits floating point\n" );
     cl.EndGroup();
@@ -166,7 +168,21 @@ doMain( const int argc, const char* argv[] )
     cl.EndGroup();
 
     cl.BeginGroup( "Filtering", "Filter Operations" );
-    cl.AddCallback( Key( "median-filter" ), &cmtk::ImageOperationMedianFilter::New, "Median filter. This operation takes the filter radius in pixels as the parameter. "
+    cl.AddCallback( Key( "median-filter" ), &cmtk::ImageOperationRegionFilter::NewMedian, "Median filter. This operation takes the filter radius in pixels as the parameter. "
+		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
+    cl.AddCallback( Key( "mean-filter" ), &cmtk::ImageOperationRegionFilter::NewMean, "Regional mean filter. This operation takes the filter radius in pixels as the parameter. "
+		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
+    cl.AddCallback( Key( "variance-filter" ), &cmtk::ImageOperationRegionFilter::NewVariance, "Regional variance filter. "
+		    "This operation takes the filter radius in pixels as the parameter. "
+		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
+    cl.AddCallback( Key( "third-moment-filter" ), &cmtk::ImageOperationRegionFilter::NewThirdMoment, "Regional third moment filter. "
+		    "This operation takes the filter radius in pixels as the parameter. "
+		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
+    cl.AddCallback( Key( "standard-deviation-filter" ), &cmtk::ImageOperationRegionFilter::NewStandardDeviation, "Regional standard deviation filter. "
+		    "This operation takes the filter radius in pixels as the parameter. "
+		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
+    cl.AddCallback( Key( "smoothness-filter" ), &cmtk::ImageOperationRegionFilter::NewSmoothness, "Regional 'smoothness' filter. "
+		    "This operation takes the filter radius in pixels as the parameter. "
 		    "A single integer defines the kernel radius in all three dimensions. Three comma-separated integers define separate radii for the three dimensions." );
     cl.AddCallback( Key( "gaussian-filter-sigma" ), &cmtk::ImageOperationGaussFilter::NewSigma, 
 		    "Filter image with Gaussian kernel. This operation takes a single real-valued parameter, which specifies the kernel coefficient sigma in world units [e.g., mm] as the parameter." );
@@ -197,7 +213,7 @@ doMain( const int argc, const char* argv[] )
     return false;
     }
   
-  cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( imagePathIn, Verbose ) );
+  cmtk::UniformVolume::SmartPtr volume( cmtk::VolumeIO::ReadOriented( imagePathIn ) );
   if ( ! volume ) 
     {
     cmtk::StdErr << "ERROR: could not read image " << imagePathIn << "\n";
@@ -215,12 +231,8 @@ doMain( const int argc, const char* argv[] )
   
   volume = cmtk::ImageOperation::ApplyAll( volume );
 
-  if ( Verbose )
-    {
-    cmtk::StdErr << "Writing to file " << imagePathOut << "\n";
-    }
-  
-  cmtk::VolumeIO::Write( *volume, imagePathOut, Verbose );
+  cmtk::DebugOutput( 1 ) << "Writing to file " << imagePathOut << "\n";  
+  cmtk::VolumeIO::Write( *volume, imagePathOut );
   return 0;
 }
 

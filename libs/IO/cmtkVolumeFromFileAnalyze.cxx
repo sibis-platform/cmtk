@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2010 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -33,6 +33,7 @@
 #include "cmtkVolumeFromFile.h"
 
 #include <System/cmtkConsole.h>
+#include <System/cmtkDebugOutput.h>
 #include <System/cmtkCompressedStream.h>
 
 #include <IO/cmtkVolumeIO.h>
@@ -243,19 +244,24 @@ VolumeFromFile::ReadAnalyzeHdr( const char* pathHdr, const bool bigEndian, const
     stream.Seek( offset, SEEK_CUR );
     
     TypedArray::SmartPtr data( TypedArray::Create( dtype, volume->GetNumberOfPixels() ) );
-    stream.Read( data->GetDataPtr(), data->GetItemSize(), data->GetDataSize() );
-
+    if ( data->GetDataSize() == stream.Read( data->GetDataPtr(), data->GetItemSize(), data->GetDataSize() ) )
+      {
 #ifdef WORDS_BIGENDIAN
-    if ( ! bigEndian ) data->ChangeEndianness();
+      if ( ! bigEndian ) data->ChangeEndianness();
 #else
-    if ( bigEndian ) data->ChangeEndianness();
+      if ( bigEndian ) data->ChangeEndianness();
 #endif
-
-    volume->SetData( data );
+      
+      volume->SetData( data );
+      }
+    else
+      {
+      StdErr << "ERROR: could not read " << data->GetDataSize() << " pixels from Analuze image file " << pathImg << "\n";
+      }
     } 
   else
     {
-    StdErr.printf( "WARNING: could not open Analyze image file %s\n", pathImg );
+    StdErr << "ERROR: could not open Analyze image file " << pathImg << "\n";
     }
   
   Memory::DeleteArray( pathImg );
@@ -265,7 +271,7 @@ VolumeFromFile::ReadAnalyzeHdr( const char* pathHdr, const bool bigEndian, const
 
 void
 VolumeFromFile::WriteAnalyzeHdr
-( const char* pathHdr, const UniformVolume& volume, const bool verbose )
+( const char* pathHdr, const UniformVolume& volume )
 {
   UniformVolume::SmartPtr writeVolume( volume.Clone() );
   if ( writeVolume->MetaKeyExists( META_SPACE_ORIGINAL ) )
@@ -295,10 +301,7 @@ VolumeFromFile::WriteAnalyzeHdr
   UniformVolume::SmartPtr reorientedVolume;
   if ( strcmp( writeOrientation, currentOrientation.c_str() ) )
     {
-    if ( verbose )
-      {
-      StdErr << "INFO: WriteAnalyzeHdr will reorient output volume from '" << currentOrientation << "' to '" << writeOrientation << "'\n";
-      }
+    DebugOutput( 2 ) << "INFO: WriteAnalyzeHdr will reorient output volume from '" << currentOrientation << "' to '" << writeOrientation << "'\n";
     reorientedVolume = UniformVolume::SmartPtr( volume.GetReoriented( writeOrientation ) );
     writeVolume = reorientedVolume;
     }
