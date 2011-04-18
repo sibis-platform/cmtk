@@ -29,13 +29,14 @@
 ##
 
 RUNTEST=$1
-VALGRIND=$2
+CONFIG=$2
+VALGRIND=$3
 
 BUILDNAME=@BUILDNAME@
 DATADIR=@CMTK_DATA_ROOT@/testing/inputs
 
-BINDIR=@EXECUTABLE_OUTPUT_PATH@/@CMAKE_BUILD_TYPE@
-if [ ! -d ${BINDIR} ]; then
+BINDIR=@EXECUTABLE_OUTPUT_PATH@/${CONFIG}
+if [ ! -d ${BINDIR}/. ]; then
     BINDIR=@EXECUTABLE_OUTPUT_PATH@
 fi
 
@@ -119,8 +120,16 @@ check_result()
 	exit 1
     fi
 
-    echo "diff ${BASELINE}/$1 ${tmpdir}/$1"
-    if diff $result $baseline; then
+    echo "diff ${tmpdir}/$1 ${BASELINE}/$1"
+
+    local diff="cmp"
+    local file_type=`file --brief --mime-type $result`
+
+    if [ "${file_type}" == "text/plain" ]; then
+	diff="diff --strip-trailing-cr"
+    fi
+
+    if ${diff} $result $baseline; then
 	return
     else
 	exit 1
@@ -286,7 +295,7 @@ case ${RUNTEST} in
 	check_results boundary_map_multi.img
 	;;
     convertxCropThresholdWriteRegion)
-        run_eval "${BINDIR}/convertx --crop-by-threshold-write-region 1 spgr_brain_1.hdr ${tmpdir}/cropped.nii  > ${tmpdir}/crop.txt"
+        run_eval "${BINDIR}/convertx --crop-by-threshold-write-region 1 spgr_brain_1.hdr ${tmpdir}/cropped.nii > ${tmpdir}/crop.txt"
 	check_results cropped.nii crop.txt
 	;;
     convertxCropRegion1)
@@ -485,15 +494,15 @@ case ${RUNTEST} in
       check_results xform.txt
       ;;
     dcm2image)
-	run dcm2image -O ${tmpdir}/00%n.hdr ${PWD}/dcm/
+	run dcm2image -O ${tmpdir}/00%n.hdr ${DATADIR}/dcm/
 	check_results 001.hdr 001.img 002.hdr 002.img 003.hdr 003.img
 	;;
     dcm2imageZ)
-	run dcm2image -O ${tmpdir}/00%n.nii ${PWD}/dcmz/
+	run dcm2image -O ${tmpdir}/00%n.nii ${DATADIR}/dcmz/
 	check_results 001.nii 002.nii 003.nii
 	;;
     dcm2imageNrrd)
-	run dcm2image -O ${tmpdir}/00%n.nhdr ${PWD}/dcm/
+	run dcm2image -O ${tmpdir}/00%n.nhdr ${DATADIR}/dcm/
 	check_results 001.nhdr 001.raw 002.nhdr 002.raw 003.nhdr 003.raw
 	;;
     describeEmpty)
@@ -553,7 +562,11 @@ case ${RUNTEST} in
 	check_results describe.txt
 	;;
     describeMRBiorad)
-	run_eval "${BINDIR}/describe -m bioradvol.PIC.gz > ${tmpdir}/describe.txt"
+	run_eval "${BINDIR}/describe -m bioradvol.PIC > ${tmpdir}/describe.txt"
+	check_results describe.txt
+	;;
+    describeMRBioradGz)
+	run_eval "${BINDIR}/describe -m gz_bioradvol.PIC.gz > ${tmpdir}/describe.txt"
 	check_results describe.txt
 	;;
     describeMRNrrd1)
@@ -1850,6 +1863,14 @@ case ${RUNTEST} in
     xform2scalarDfield)
 	run xform2scalar --float --output ${tmpdir}/magnitude.nii parc1.hdr parc1_parc2_dfield.nrrd
 	check_results magnitude.nii
+	;;
+    help_film)
+	run_eval "${BINDIR}/film --help > ${tmpdir}/film.help"
+	check_results film.help
+	;;
+    help_all_film)
+	run_eval "${BINDIR}/film --help-all > ${tmpdir}/film.help"
+	check_results film.help
 	;;
     xml_film)
 	run_eval "${BINDIR}/film --xml | ${sed} '/<version>/{ N; s/^.*$/<version>/ }' > ${tmpdir}/film.xml"

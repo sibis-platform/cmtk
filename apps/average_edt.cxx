@@ -98,7 +98,7 @@ cmtk::TypedArray::SmartPtr
 Average
 ( std::list<cmtk::UniformVolume::SmartPtr> volumes, const byte numLabels )
 {
-  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_EXACT;
+  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_EXACT + cmtk::UniformDistanceMap<float>::SIGNED;
 
   const size_t numPixels = (*volumes.begin())->GetNumberOfPixels();
 
@@ -115,7 +115,7 @@ Average
 		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
       {
       cmtk::Types::DataItem l;
@@ -149,11 +149,8 @@ Average
 
     for ( std::list<cmtk::UniformVolume::SmartPtr>::const_iterator it = volumes.begin(); it != volumes.end(); ++it )
       {
-      cmtk::UniformVolume::SmartPtr insideDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags + cmtk::UniformDistanceMap<float>::INSIDE, label ).Get();
-      cmtk::UniformVolume::SmartPtr outsideDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags, label ).Get();
-
-      const float* insideDistancePtr = (const float*)insideDistanceMap->GetData()->GetDataPtr();
-      const float* outsideDistancePtr = (const float*)outsideDistanceMap->GetData()->GetDataPtr();
+      cmtk::UniformVolume::SmartPtr signedDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags, label ).Get();
+      const float* signedDistancePtr = (const float*)signedDistanceMap->GetData()->GetDataPtr();
 
       // if this is the first label, write directly to accumulation distance map
       if ( !label )
@@ -164,13 +161,10 @@ Average
 		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-	for ( size_t i = 0; i < numPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
 	  {
-	  if ( insideDistancePtr[i] > 0 )
-	    totalDistancePtr[i] -= insideDistancePtr[i];
-	  else
-	    totalDistancePtr[i] += outsideDistancePtr[i];
+	  totalDistancePtr[i] += signedDistancePtr[i];
 	  }
 #ifdef CMTK_USE_GCD
 		    });
@@ -185,13 +179,10 @@ Average
 		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-	for ( size_t i = 0; i < numPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
 	  {
-	  if ( insideDistancePtr[i] > 0 )
-	    inOutDistancePtr[i] -= insideDistancePtr[i];
-	  else
-	    inOutDistancePtr[i] += outsideDistancePtr[i];
+	  inOutDistancePtr[i] += signedDistancePtr[i];
 	  }
 #ifdef CMTK_USE_GCD
 		    });
@@ -210,7 +201,7 @@ Average
 		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-      for ( size_t i = 0; i < numPixels; ++i )
+			  for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
 	{
 	if ( inOutDistancePtr[i] < totalDistancePtr[i] )
@@ -269,7 +260,7 @@ cmtk::TypedArray::SmartPtr
 AverageWindowed
 ( std::list<cmtk::UniformVolume::SmartPtr> volumes, const byte numLabels )
 {
-  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_WINDOW;
+  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_WINDOW + cmtk::UniformDistanceMap<float>::SIGNED;
 
   const size_t numPixels = (*volumes.begin())->GetNumberOfPixels();
 
@@ -287,7 +278,7 @@ AverageWindowed
 		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-    for ( size_t i = 0; i < numPixels; ++i )
+			for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
       {
       cmtk::Types::DataItem l;
@@ -326,56 +317,25 @@ AverageWindowed
     std::list<cmtk::UniformVolume::SmartPtr>::const_iterator it;
     for ( it = volumes.begin(); it != volumes.end(); ++it )
       {
-      cmtk::UniformVolume::SmartPtr insideDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags + cmtk::UniformDistanceMap<float>::INSIDE, label, FeatureWindowRadius).Get();
-      cmtk::UniformVolume::SmartPtr outsideDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags, label, FeatureWindowRadius ).Get();
-      
-      const float* insideDistancePtr = (const float*)insideDistanceMap->GetData()->GetDataPtr();
-      const float* outsideDistancePtr = (const float*)outsideDistanceMap->GetData()->GetDataPtr();
+      cmtk::UniformVolume::SmartPtr signedDistanceMap = cmtk::UniformDistanceMap<float>( *(*it), distanceMapFlags, label, FeatureWindowRadius).Get();
+      const float* signedDistancePtr = (const float*)signedDistanceMap->GetData()->GetDataPtr();
 
-      // if this is the first label, write directly to accumulation distance map
-      if ( !label )
-	{
 #ifdef CMTK_USE_GCD
-	const cmtk::Threads::Stride stride( numPixels );
-	dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
-			{ for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
+      const cmtk::Threads::Stride stride( numPixels );
+      dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
+		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-	for ( size_t i = 0; i < numPixels; ++i )
+			  for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
-	  {
-	  if ( insideDistancePtr[i] > 0 )
-	    totalDistancePtr[i] -= insideDistancePtr[i];
-	  else
-	    totalDistancePtr[i] += outsideDistancePtr[i];
-	  }
+			    {
+			    inOutDistancePtr[i] += signedDistancePtr[i];
+			    }
 #ifdef CMTK_USE_GCD
-			});
+		      });
 #endif
-	}
-      else
-	// for all other labels, add to label distance map
-	{
-#ifdef CMTK_USE_GCD
-	const cmtk::Threads::Stride stride( numPixels );
-	dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
-			{ for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
-#else
-#pragma omp parallel for
-	for ( size_t i = 0; i < numPixels; ++i )
-#endif
-	  {
-	  if ( insideDistancePtr[i] > 0 )
-	    inOutDistancePtr[i] -= insideDistancePtr[i];
-	  else
-	    inOutDistancePtr[i] += outsideDistancePtr[i];
-	  }
-#ifdef CMTK_USE_GCD
-			});
-#endif
-	}
       }
-
+    
     // if this is not the first label, compare this label's sum distance map
     // (over all volumes) pixel by pixel and set this label where it is
     // closer than previous closest label
@@ -387,7 +347,7 @@ AverageWindowed
 		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-      for ( size_t i = 0; i < numPixels; ++i )
+			  for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
 	{	
 	if ( inOutDistancePtr[i] < totalDistancePtr[i] )
@@ -450,7 +410,7 @@ AverageWindowed
 		  { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-  for ( size_t i = 0; i < numPixels; ++i )
+		      for ( int i = 0; i < static_cast<int>( numPixels ); ++i )
 #endif
     {
     if ( resultDividerPtr[i] )
@@ -478,7 +438,7 @@ Average
   std::list<cmtk::XformUniformVolume::SmartConstPtr> xforms,
   const byte numLabels )
 {
-  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_EXACT;
+  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_EXACT + cmtk::UniformDistanceMap<float>::SIGNED;
 
   const size_t nPixelsReference = referenceVolume->GetNumberOfPixels();
   const cmtk::DataGrid::IndexType& referenceDims = referenceVolume->GetDims();
@@ -497,7 +457,7 @@ Average
 		    { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-    for ( size_t i = 0; i < data->GetDataSize(); ++i )
+			for ( int i = 0; i < static_cast<int>( data->GetDataSize() ); ++i )
 #endif
       {
       cmtk::Types::DataItem l;
@@ -532,33 +492,8 @@ Average
     std::list<cmtk::XformUniformVolume::SmartConstPtr>::const_iterator itX = xforms.begin();
     for ( std::list<cmtk::UniformVolume::SmartPtr>::const_iterator itV = volumes.begin(); itV != volumes.end(); ++itV, ++itX )
       {
-      const size_t nPixelsFloating = (*itV)->GetNumberOfPixels();
-
-      cmtk::UniformVolume::SmartPtr insideDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags + cmtk::UniformDistanceMap<float>::INSIDE, label ).Get();
-      cmtk::UniformVolume::SmartPtr inOutDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags, label ).Get();
-      
-      const float* insideDistancePtr = static_cast<const float*>( insideDistanceMap->GetData()->GetDataPtr() );
-      float* inOutDistancePtr = static_cast<float*>( inOutDistanceMap->GetData()->GetDataPtr() );
-      
-#ifdef CMTK_USE_GCD
-      const cmtk::Threads::Stride stride( nPixelsFloating );
-      dispatch_apply( stride.NBlocks(), dispatch_get_global_queue(0, 0), ^(size_t b)
-		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
-#else
-#pragma omp parallel for
-      for ( size_t i = 0; i < nPixelsFloating; ++i )
-#endif
-	{
-	if ( insideDistancePtr[i] > 0 )
-	  inOutDistancePtr[i] = insideDistancePtr[i];
-	else
-	  inOutDistancePtr[i] = inOutDistancePtr[i];
-	}
-#ifdef CMTK_USE_GCD
-		      });
-#endif
-
-      cmtk::UniformVolumeInterpolator<cmtk::Interpolators::Linear> interpolator( *inOutDistanceMap );
+      cmtk::UniformVolume::SmartPtr signedDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags, label ).Get();
+      cmtk::UniformVolumeInterpolator<cmtk::Interpolators::Linear> interpolator( *signedDistanceMap );
       
       // accumulate interpolated distances for this label
       cmtk::Vector3D v;
@@ -589,7 +524,7 @@ Average
 		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-      for ( size_t i = 0; i < nPixelsReference; ++i )
+			  for ( int i = 0; i < static_cast<int>( nPixelsReference ); ++i )
 #endif
 	{
 	if ( referenceInOutDistancePtr[i] < totalDistancePtr[i] )
@@ -663,7 +598,7 @@ AverageWindowed
   std::list<cmtk::XformUniformVolume::SmartConstPtr> xforms,
   const byte numLabels )
 {
-  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_WINDOW;
+  const int distanceMapFlags = cmtk::UniformDistanceMap<float>::VALUE_WINDOW + cmtk::UniformDistanceMap<float>::SIGNED;
 
   const size_t nPixelsReference = referenceVolume->GetNumberOfPixels();
   const cmtk::DataGrid::IndexType& referenceDims = referenceVolume->GetDims();
@@ -675,7 +610,7 @@ AverageWindowed
     {
     const cmtk::TypedArray* data = (*itV)->GetData();
 #pragma omp parallel for
-    for ( size_t i = 0; i < data->GetDataSize(); ++i )
+    for ( int i = 0; i < static_cast<int>( data->GetDataSize() ); ++i )
       {
       cmtk::Types::DataItem l;
       if ( data->Get( l, i ) )
@@ -714,24 +649,8 @@ AverageWindowed
     std::list<cmtk::XformUniformVolume::SmartConstPtr>::const_iterator itX = xforms.begin();
     for ( std::list<cmtk::UniformVolume::SmartPtr>::const_iterator itV = volumes.begin(); itV != volumes.end(); ++itV, ++itX )
       {
-      const size_t nPixelsFloating = (*itV)->GetNumberOfPixels();
-
-      cmtk::UniformVolume::SmartPtr insideDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags + cmtk::UniformDistanceMap<float>::INSIDE, label, FeatureWindowRadius ).Get();
-      cmtk::UniformVolume::SmartPtr inOutDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags, label, FeatureWindowRadius ).Get();
-      
-      const float* insideDistancePtr = static_cast<const float*>( insideDistanceMap->GetData()->GetDataPtr() );
-      float* inOutDistancePtr = static_cast<float*>( inOutDistanceMap->GetData()->GetDataPtr() );
-      
-#pragma omp parallel for
-      for ( size_t i = 0; i < nPixelsFloating; ++i )
-	{
-	if ( insideDistancePtr[i] > 0 )
-	  inOutDistancePtr[i] = insideDistancePtr[i];
-	else
-	  inOutDistancePtr[i] = inOutDistancePtr[i];
-	}
-
-      cmtk::UniformVolumeInterpolator<cmtk::Interpolators::Linear> interpolator( *inOutDistanceMap );
+      cmtk::UniformVolume::SmartPtr signedDistanceMap = cmtk::UniformDistanceMap<float>( *(*itV), distanceMapFlags, label, FeatureWindowRadius ).Get();
+      cmtk::UniformVolumeInterpolator<cmtk::Interpolators::Linear> interpolator( *signedDistanceMap );
 
       // accumulate interpolated distances for this label
 #ifdef CMTK_USE_GCD
@@ -776,7 +695,7 @@ AverageWindowed
 		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-      for ( size_t i = 0; i < nPixelsReference; ++i )
+			  for ( int i = 0; i < static_cast<int>( nPixelsReference ); ++i )
 #endif
 	{
 	if ( countDistanceSamplesPtr[i] )
@@ -812,7 +731,7 @@ AverageWindowed
 		      { for ( size_t i = stride.From( b ); i < stride.To( b ); ++i )
 #else
 #pragma omp parallel for
-      for ( size_t i = 0; i < nPixelsReference; ++i )
+			  for ( int i = 0; i < static_cast<int>( nPixelsReference ); ++i )
 #endif
 	{
 	if ( countDistanceSamplesPtr[i] )
@@ -830,7 +749,7 @@ AverageWindowed
 
   // compute average between min and max window result
 #pragma omp parallel for
-  for ( size_t i = 0; i < nPixelsReference; ++i )
+  for ( int i = 0; i < static_cast<int>( nPixelsReference ); ++i )
     {
     if ( resultDividerPtr[i] )
       {

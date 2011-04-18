@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -22,46 +22,22 @@
 //  with the Computational Morphometry Toolkit.  If not, see
 //  <http://www.gnu.org/licenses/>.
 //
-//  $Revision: 583 $
+//  $Revision$
 //
-//  $LastChangedDate: 2009-10-13 13:22:25 -0700 (Tue, 13 Oct 2009) $
+//  $LastChangedDate$
 //
-//  $LastChangedBy: torstenrohlfing $
+//  $LastChangedBy$
 //
 */
 
 #include "cmtkThreadSemaphore.h"
 
-#ifdef CMTK_USE_THREADS
-
 #ifdef _MSC_VER
 #  include "cmtkThreadSemaphoreWindows.txx"
 #elif defined(__APPLE__) || defined(__CYGWIN__)
 #  include "cmtkThreadSemaphoreAppleIsRetarded.txx"
-#else
+#elif defined(CMTK_USE_THREADS)
 #  include "cmtkThreadSemaphorePOSIX.txx"
-#endif
-
-#else // #ifdef CMTK_USE_THREADS
-
-namespace
-cmtk
-{
-
-ThreadSemaphore::ThreadSemaphore( const unsigned int )
-{}
-
-ThreadSemaphore::~ThreadSemaphore()
-{}
-
-void
-ThreadSemaphore::Post( const unsigned int )
-{}
-
-void
-ThreadSemaphore::Wait() 
-{}
-
-}
-
+#else
+#  include "cmtkThreadSemaphoreNone.txx"
 #endif // #ifdef CMTK_USE_THREADS

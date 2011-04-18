@@ -183,7 +183,7 @@ FilterVolume
   Progress::Begin( 0, dimsZ, 1, "Rohlfing Intensity-Consistent Filter" );
 
 #pragma omp parallel for
-  for ( unsigned int z = 0; z < dimsZ; ++z ) 
+  for ( int z = 0; z < static_cast<int>( dimsZ ); ++z ) 
     {      
     size_t offset = z * dimsX * dimsY;
 
@@ -289,7 +289,7 @@ FilterVolume::StudholmeFilter
   
   Progress::Begin( 0, numberOfRows, 1, "Studholme Intensity-Consistent Filter" );
 #pragma omp parallel for
-  for ( unsigned int row = 0; row < numberOfRows; ++row ) 
+  for ( int row = 0; row < static_cast<int>( numberOfRows ); ++row ) 
     {
     const unsigned int y = row % dimsY;
     const unsigned int z = row / dimsY;
@@ -490,7 +490,7 @@ FilterVolume::StudholmeFilter
 	      Types::DataItem value;
 	      if ( inputData->Get( value, srcOffset ) ) 
 		{
-		float prob = it->Coefficient;
+		float prob = static_cast<float>( it->Coefficient );
 		
 		std::list<TypedArray::SmartPtr>::iterator subjectIt = subjectData.begin();
 		while ( subjectIt != subjectData.end() ) 
@@ -499,7 +499,7 @@ FilterVolume::StudholmeFilter
 		  if ( (*subjectIt)->Get( valueSubj, srcOffset ) )
 		    {
 		    const size_t binY = histogram.ValueToBinY( valueSubj );
-		    prob *= histogram.GetBin( binX, binY ) / (*avgHistogram)[binX];
+		    prob *= static_cast<float>( histogram.GetBin( binX, binY ) / (*avgHistogram)[binX] );
 		    }
 		  ++subjectIt;
 		  }

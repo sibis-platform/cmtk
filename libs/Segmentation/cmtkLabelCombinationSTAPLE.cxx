@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -52,7 +52,7 @@ LabelCombinationSTAPLE::LabelCombinationSTAPLE( const std::vector<TypedArray::Sm
 
   // compute initial estimate as the average of all inputs;
   // this is also the first E-step with all p/q equal to 0.5
-  float totalSum = 0;
+  double totalSum = 0;
 
 // The following is currently broken due to Apple bug:
 //  http://forums.macrumors.com/showthread.php?t=952857 
@@ -64,7 +64,7 @@ LabelCombinationSTAPLE::LabelCombinationSTAPLE( const std::vector<TypedArray::Sm
 //		  { for ( size_t numberOfPixels = stride.From( b ); numberOfPixels < stride.To( b ); ++numberOfPixels )
 //#else
 #pragma omp parallel for reduction(+:totalSum)
-  for ( size_t n = 0; n < numberOfPixels; ++n )
+  for ( int n = 0; n < static_cast<int>( numberOfPixels ); ++n )
 //#endif
     {
     Types::DataItem w = 0;
@@ -84,7 +84,7 @@ LabelCombinationSTAPLE::LabelCombinationSTAPLE( const std::vector<TypedArray::Sm
 //#endif
 
   // global prior probability
-  const float globalPrior = totalSum / (numberOfInputs * numberOfPixels );
+  const double globalPrior = totalSum / (numberOfInputs * numberOfPixels );
 
   // expert parameters
   this->m_VecP.resize( numberOfInputs );
@@ -99,7 +99,7 @@ LabelCombinationSTAPLE::LabelCombinationSTAPLE( const std::vector<TypedArray::Sm
       this->m_VecP[i] = this->m_VecQ[i] = 0;
       }
 
-    float sumW = 0;
+    double sumW = 0;
     for ( size_t n = 0; n < numberOfPixels; ++n )
       {
       Types::DataItem w;
@@ -123,17 +123,17 @@ LabelCombinationSTAPLE::LabelCombinationSTAPLE( const std::vector<TypedArray::Sm
 
     // E-step
 #pragma omp parallel for
-    for ( size_t n = 0; n < numberOfPixels; ++n )
+    for ( int n = 0; n < static_cast<int>( numberOfPixels ); ++n )
       {
-      float alpha = globalPrior;
-      float beta = (1.0-globalPrior);
+      double alpha = globalPrior;
+      double beta = (1.0-globalPrior);
     
       Types::DataItem w = 0;
       for ( size_t i = 0; i < numberOfInputs; ++i )
 	{
 	if ( data[i]->Get( w, n ) )
 	  {
-	  alpha *= (1-w-m_VecP[i]);
+	  alpha *= (1.0-w-m_VecP[i]);
 	  beta *= (w-m_VecQ[i]);
 	  }
 	}

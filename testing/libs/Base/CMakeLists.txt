@@ -1,7 +1,7 @@
 ##
 ##  Copyright 1997-2009 Torsten Rohlfing
 ##
-##  Copyright 2004-2010 SRI International
+##  Copyright 2004-2011 SRI International
 ##
 ##  This file is part of the Computational Morphometry Toolkit.
 ##
@@ -62,6 +62,13 @@ SET(Tests ${Tests} ScalarImage)
 # ==========================================
 # Tests for "cmtk::SplineWarpXform" class
 SET(Tests ${Tests} SplineWarpXform SplineWarpXformInverse)
+
+# ==========================================
+# Tests for "cmtk::SymmetricMatrix" class
+SET(Tests ${Tests} 
+  SymmetricMatrix
+  SymmetricMatrixResize
+  SymmetricMatrixEqual)
 
 # ==========================================
 # Tests for "cmtk::TypedArray" class

@@ -2,7 +2,7 @@
 //
 //  Copyright 1997-2009 Torsten Rohlfing
 //
-//  Copyright 2004-2010 SRI International
+//  Copyright 2004-2011 SRI International
 //
 //  This file is part of the Computational Morphometry Toolkit.
 //
@@ -50,6 +50,7 @@
 
 #ifdef _MSC_VER
 #  include <direct.h>
+#  include <windows.h>
 #endif
 
 namespace 
@@ -83,10 +84,20 @@ RecursiveMkPrefixDir
   struct stat buf;
   for ( unsigned i=0; filename[i]; ++i ) 
     {
-    prefix[i] = filename[i];
-    if ( (prefix[i] == CMTK_PATH_SEPARATOR) ) 
+    if ( (filename[i] == CMTK_PATH_SEPARATOR) || (filename[i] == '/') ) 
       {
       prefix[i+1] = 0;
+      if ( i ) // do not delete single "/" or "\"
+	prefix[i] = 0;
+      else
+	prefix[i] = CMTK_PATH_SEPARATOR;
+      
+#ifdef _MSC_VER
+      if ( (i > 0) && (prefix[i-1] == ':') )
+	{
+	prefix[i] = '\\';
+	}
+#endif
       if ( stat( prefix, &buf ) != 0 ) 
 	{
 #ifdef _MSC_VER
@@ -97,6 +108,7 @@ RecursiveMkPrefixDir
 	if ( result ) return result;
 	}
       }
+    prefix[i] = filename[i];
     }
   return 0;
 }
@@ -104,6 +116,9 @@ RecursiveMkPrefixDir
 char* 
 GetAbsolutePath( char *absPath, const char* relPath )
 {
+#ifdef _MSC_VER
+  GetFullPathName( relPath, PATH_MAX, absPath, NULL );
+#else
   if ( relPath[0] == CMTK_PATH_SEPARATOR )
     {
     strcpy( absPath, relPath );
@@ -116,6 +131,7 @@ GetAbsolutePath( char *absPath, const char* relPath )
     
     strcat( absPath, relPath );
     }
+#endif
   
   return absPath;
 }
