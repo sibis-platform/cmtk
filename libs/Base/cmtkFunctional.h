@@ -63,10 +63,7 @@ public:
   typedef SmartPointer<Self> SmartPtr;
 
   /** Functional return type.
-   * We set this to float (rather than double) because with double we get
-   * different results using different CPUs, even between Pentium4 Nocoma and
-   * Core2/Xeon using the exact same compiled bainary. That is not good for regression
-   * testing, nor is it for consistent results.
+   * This is the higher resolution type of either data item or spatial coordinate type.
    */
   typedef Types::Combined<Types::Coordinate,Types::DataItem>::Type ReturnType;
 
@@ -104,12 +101,6 @@ public:
   /// Create a snapshot (to disk) of current functional result.
   virtual void SnapshotAt( ParameterVectorType& ) {}
 #endif
-
-  /** Evaluate functional with new parameter vector along previously computed gradient direction.
-   * By default this function simply calls Evaluate(), but derived classes can override it to
-   * provide more computationally efficient, i.e., restricted, implementations.
-   */
-  virtual Self::ReturnType EvaluateAlongGradientAt( ParameterVectorType& v ) { return this->EvaluateAt( v ); }
 
   /// Evaluate functional and also return its gradient.
   virtual Self::ReturnType EvaluateWithGradient( ParameterVectorType& v, ParameterVectorType& g, const Types::Coordinate step = 1 );

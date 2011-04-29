@@ -59,6 +59,7 @@ IF(NOT CMTK_USE_MPI)
     concat_affine
     convertx
     convert_warp
+    destripe
     film
     filter
     glm
