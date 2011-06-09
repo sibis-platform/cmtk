@@ -50,7 +50,6 @@ SET(cmtkBase_SRCS
   cmtkDeformationField_Jacobian.cxx
   cmtkDirectionSet.cxx
   cmtkFilterVolume.cxx
-  cmtkFilterVolume_Coupe.cxx
   cmtkFunctional.cxx
   cmtkGeneralLinearModel.cxx
   cmtkHistogram.cxx
@@ -66,6 +65,7 @@ SET(cmtkBase_SRCS
   cmtkImageOperationMedialSkeleton.cxx
   cmtkImageOperationScaleToRange.cxx
   cmtkImageOperationThreshold.cxx
+  cmtkImageOperationPruneHistogram.cxx
   cmtkImageOperationRevert.cxx
   cmtkIntersection.cxx
   cmtkJointHistogram.cxx

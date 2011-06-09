@@ -238,9 +238,25 @@ case ${RUNTEST} in
 	run concat_affine -o ${tmpdir}/concat.xform -- --inverse affineA.xform affineA.xform
 	check_results concat.xform
 	;;
+    convertxType)
+        run convertx --byte --char --float --double --int --uint --short --ushort spgr_brain_1.hdr ${tmpdir}/convert.nii
+	check_results convert.nii
+	;;
     convertxBinarize)
         run convertx --binarize-thresh 100 spgr_brain_1.hdr ${tmpdir}/thresh.hdr
 	check_results thresh.img
+	;;
+    convertxPruneHighLow)
+        run convertx --prune-histogram 16 pat001_pet.hdr ${tmpdir}/prune.nii
+	check_results prune.nii
+	;;
+    convertxPruneHigh)
+        run convertx --prune-histogram-high 16 pat001_pet.hdr ${tmpdir}/prune.nii
+	check_results prune.nii
+	;;
+    convertxPruneLow)
+        run convertx --prune-histogram-low 16 pat001_pet.hdr ${tmpdir}/prune.nii
+	check_results prune.nii
 	;;
     convertxBoundaryMap)
 	run convertx --boundary-map parc1.hdr ${tmpdir}/boundary_map.hdr
@@ -392,9 +408,21 @@ case ${RUNTEST} in
 	run convertx --float --smoothness-filter 1 spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.hdr
 	check_results spgr_brain_1.img
 	;;
+    convertxMedialSkeletonFilter1D)
+	run convertx --float --medial-skeleton 1 spgr_brain_1.hdr ${tmpdir}/medial_1.nii
+	check_results medial_1.nii
+	;;
+    convertxMedialSkeletonFilter2D)
+	run convertx --float --medial-skeleton 2 spgr_brain_1.hdr ${tmpdir}/medial_2.nii
+	check_results medial_2.nii
+	;;
     convertxNiftiToAnalyze)
 	run convertx spgr_brain_1.nii ${tmpdir}/spgr_brain_1.hdr
 	check_results spgr_brain_1.hdr spgr_brain_1.img
+	;;
+    convertxNiftiToMetaImage)
+	run convertx spgr_brain_1.nii ${tmpdir}/spgr_brain_1.mha
+	check_results spgr_brain_1.mha
 	;;
     convertxAnalyzeToNifti)
 	run convertx spgr_brain_1.hdr ${tmpdir}/spgr_brain_1.nii
@@ -503,6 +531,10 @@ case ${RUNTEST} in
 	run dcm2image -O ${tmpdir}/00%n.hdr ${DATADIR}/dcm/
 	check_results 001.hdr 001.img 002.hdr 002.img 003.hdr 003.img
 	;;
+    dcm2imageSubs)
+        run dcm2image -O ${tmpdir}/%D_%R_%E%N.nii ${DATADIR}/dcm/
+	check_results 3-plane-localizer_5.104_1.52-1.nii 3-plane-localizer_5.104_1.52-2.nii 3-plane-localizer_5.104_1.52-3.nii
+	;;
     dcm2imageZ)
 	run dcm2image -O ${tmpdir}/00%n.nii ${DATADIR}/dcmz/
 	check_results 001.nii 002.nii 003.nii
@@ -565,6 +597,10 @@ case ${RUNTEST} in
 	;;
     describeMR4)
 	run_eval "${BINDIR}/describe -m phantom_ax.nii phantom_co.nii phantom_sa.nii > ${tmpdir}/describe.txt"
+	check_results describe.txt
+	;;
+    describeHuman)
+	run_eval "${BINDIR}/describe --read-ras phantom_ax.nii phantom_co.nii phantom_sa.nii > ${tmpdir}/describe.txt"
 	check_results describe.txt
 	;;
     describeMRBiorad)
@@ -782,6 +818,12 @@ case ${RUNTEST} in
 	# cannot compare separate xforms due to local file system path in the file
 	check_results average.nii
 	;;
+    groupwise_initCentersOfMassScale)
+	run groupwise_init -O ${tmpdir} --align-centers-of-mass --init-scales spgr_brain_1.hdr spgr_brain_2.hdr spgr_brain_3.hdr
+	check_results groupwise.xforms
+	# cannot compare separate xforms due to local file system path in the file
+	check_results average.nii
+	;;
     groupwise_initCentersOfMassTemplate)
 	run groupwise_init -O ${tmpdir} --template spgr_brain_1.hdr --align-centers-of-mass spgr_brain_1.hdr spgr_brain_2.hdr spgr_brain_3.hdr
 	check_results groupwise.xforms
@@ -808,9 +850,33 @@ case ${RUNTEST} in
 	run histogram --mask spgr_3t_mask.hdr -o ${tmpdir}/histogram spgr_3t.hdr
 	check_results histogram
 	;;
+    imagemathAbsPop)
+        run imagemath --in pat001_pet.hdr pat001_mr_T1.hdr --pop --abs --out ${tmpdir}/abs.nii
+	check_results abs.nii
+	;;
+    imagemathSqrSqrt)
+        run imagemath --in pat001_pet.hdr --sqr --sqrt --out ${tmpdir}/abs.nii
+	check_results abs.nii
+	;;
+    imagemathLogExp)
+        run imagemath --in spgr_brain_1.hdr --log --exp --out ${tmpdir}/logexp.nii
+	check_results logexp.nii
+	;;
+    imagemathDupAddMulDiv)
+        run imagemath --in spgr_brain_1.hdr --dup --in spgr_brain_2.hdr spgr_brain_3.hdr --add --mul --div --out ${tmpdir}/damd.nii
+	check_results damd.nii
+	;;
+    imagemathThreshAboveBelow)
+        run imagemath --in pat001_pet.hdr --thresh-above 1000 --thresh-below 0 --out ${tmpdir}/thresh.nii
+	check_results thresh.nii
+	;;
     imagemathAverage)
 	run imagemath --in parc1_bin.hdr parc2_bin.hdr parc3_bin.hdr --average --out ${tmpdir}/average.hdr
 	check_results average.img
+	;;
+    imagemathVariance)
+	run imagemath --in  spgr_brain_1.hdr spgr_brain_2.hdr spgr_brain_3.hdr --variance --out ${tmpdir}/variance.nii
+	check_results variance.nii
 	;;
     imagemathMaskAverage)
         run imagemath --in spgr_3t.hdr spgr_3t_mask.hdr --mask-average --out ${tmpdir}/average.hdr
@@ -832,9 +898,21 @@ case ${RUNTEST} in
 	run imagemath --in parc1.hdr parc2.hdr parc3.hdr --contract-labels --out ${tmpdir}/contract.hdr
 	check_results contract.img
 	;;
+    imagemathMaxIndex)
+	run imagemath --in parc1.hdr parc2.hdr parc3.hdr --max-index --out ${tmpdir}/maxidx.nii
+	check_results maxidx.nii
+	;;
+    imagemathMaxValue)
+	run imagemath --in parc1.hdr parc2.hdr parc3.hdr --max-value --out ${tmpdir}/maxval.nii
+	check_results maxval.nii
+	;;
     imagemathVote)
 	run imagemath --in parc1_bin.hdr parc2_bin.hdr parc3_bin.hdr --vote --out ${tmpdir}/vote.hdr
 	check_results vote.img
+	;;
+    imagemathProduct)
+	run imagemath --in parc1_bin.hdr parc2_bin.hdr parc3_bin.hdr --product --out ${tmpdir}/prod.nii
+	check_results prod.nii
 	;;
     imagemathStackEntropyLabels)
 	run imagemath --in parc1_bin.hdr parc2_bin.hdr parc3_bin.hdr --stack-entropy-labels --out ${tmpdir}/entropy.hdr
@@ -856,6 +934,10 @@ case ${RUNTEST} in
 	run imagemath --float --in rat_fse_erly.hdr --log --in rat_fse_late.hdr --log --scalar-mul -1 --add --one-over --out ${tmpdir}/t2.hdr
 	check_results t2.img
 	;;
+    imagemathAtan2)
+	run imagemath --float --in rat_fse_erly.hdr rat_fse_late.hdr --atan2 --out ${tmpdir}/atan.nii
+	check_results atan.nii
+	;;
     imagemathLogOddsAdd)
 	run imagemath --float --in pbmap_wm_2.nii --logit --in pbmap_wm_1.nii --logit --average --logistic --out ${tmpdir}/logodds_add.hdr
 	check_results logodds_add.img
@@ -864,6 +946,10 @@ case ${RUNTEST} in
 	run imagemath --float --in pbmap_wm_2.nii pbmap_wm_1.nii --all --logit --average --all --logistic --out ${tmpdir}/logodds_add.hdr
 	check_results logodds_add.img
 	;;
+    imagemathMatchMeanSDev)
+        run imagemath --in spgr_brain_{1,2}.hdr --match-mean-sdev --out ${tmpdir}/match.nii
+        check_results match.nii
+        ;;
     imagemathMatchHistograms)
         run imagemath --in spgr_brain_{1,2}.hdr --match-histograms --out ${tmpdir}/match_histograms.hdr
         check_results match_histograms.img
@@ -1000,13 +1086,37 @@ case ${RUNTEST} in
 	unset CMTK_NUM_THREADS
 	;;
     mcwarp2)
+	# Test breaks when using multiple threads due to floating point effects
+	export CMTK_NUM_THREADS=1
 	run mcwarp --downsample-from 2 --downsample-to 1 --initial-step-size 1 --final-step-size 0.5 --grid-spacing 14 --refine-grid 2 --histograms -o ${tmpdir}/xform mcaffine_rat_rat2.xform
 	check_results xform
+	unset CMTK_NUM_THREADS
 	;;
     mcwarp3)
 	# Test breaks when using multiple threads due to floating point effects
 	export CMTK_NUM_THREADS=1
 	run mcwarp --downsample-from 2 --downsample-to 1 --delta-f-threshold 0.1 --initial-step-size 1 --final-step-size 0.5 --grid-spacing 14 --refine-grid 2 --covariance -o ${tmpdir}/xform mcaffine_rat_rat2.xform
+	check_results xform
+	unset CMTK_NUM_THREADS
+	;;
+    mcwarp4)
+	# Test breaks when using multiple threads due to floating point effects
+	export CMTK_NUM_THREADS=1
+	run mcwarp --downsample-from 2 --downsample-to 1 --delta-f-threshold 0.1 --initial-step-size 1 --final-step-size 0.5 --grid-spacing 14 --refine-grid 2 --covariance --intensity-correction -o ${tmpdir}/xform mcaffine_rat_rat2.xform
+	check_results xform
+	unset CMTK_NUM_THREADS
+	;;
+    mcwarp5)
+	# Test breaks when using multiple threads due to floating point effects
+	export CMTK_NUM_THREADS=1
+	run mcwarp --downsample-from 2 --downsample-to 1 --delta-f-threshold 0.1 --initial-step-size 1 --final-step-size 0.5 --grid-spacing 14 --adaptive-fix-thresh-factor 0.5 -o ${tmpdir}/xform mcaffine_rat_rat2.xform
+	check_results xform
+	unset CMTK_NUM_THREADS
+	;;
+    mcwarp6)
+	# Test breaks when using multiple threads due to floating point effects
+	export CMTK_NUM_THREADS=1
+	run mcwarp --downsample-from 2 --downsample-to 1 --delta-f-threshold 0.1 --initial-step-size 1 --final-step-size 0.5 --grid-spacing 14 --adaptive-fix-thresh-factor-entropy 0.5 -o ${tmpdir}/xform mcaffine_rat_rat2.xform
 	check_results xform
 	unset CMTK_NUM_THREADS
 	;;
@@ -1314,7 +1424,11 @@ case ${RUNTEST} in
 	run registrationx --db ${tmpdir}/db.sqlite -v --dofs 0 -o ${tmpdir} --initial vol001_mr_t0t1.list --initial-is-inverse vol001_mr_t0t1.list
 	;;
     registrationxAutoLevelsRat4)
-	run registrationx -v --auto-multi-levels 4 --dofs 6 -o ${tmpdir} rat_fse_erly.hdr rat_fse_late.hdr
+	run registrationx -v --auto-multi-levels 4 --dofs 6 -o ${tmpdir} --write-itk ${tmpdir}/xform.tfm rat_fse_erly.hdr rat_fse_late.hdr
+	check_results registration xform.tfm
+	;;
+    registrationxAutoLevelsRat4Symmetric)
+	run registrationx -v --symmetric --auto-multi-levels 4 --dofs 6 -o ${tmpdir} rat_fse_erly.hdr rat_fse_late.hdr
 	check_results registration
 	;;
     registrationxAutoLevelsRat4NONE)
@@ -1567,16 +1681,16 @@ case ${RUNTEST} in
 	check_results statistics.txt
 	;;
     symmetry_plane)
-	run sympl --sampling 1 --levels 4 --accuracy 0.1 --write-xform ${tmpdir}/xform --sinc --write-subtract ${tmpdir}/subtract.hdr -o ${tmpdir}/parameters cad001_ct.hdr
-	check_results parameters xform subtract.img
+	run sympl --sampling 1 --levels 4 --accuracy 0.1 --write-xform ${tmpdir}/xform --sinc --write-subtract ${tmpdir}/subtract.hdr --write-marked ${tmpdir}/marked.nii --write-mirror ${tmpdir}/mirror.nii -o ${tmpdir}/parameters cad001_ct.hdr
+	check_results parameters xform subtract.img marked.nii mirror.nii
 	;;
     symmetry_planeThresh)
 	run sympl --sampling 1 --levels 4 --accuracy 0.1 --min-value -224 --max-value 176 --cubic --write-aligned ${tmpdir}/aligned.hdr -o ${tmpdir}/parameters cad001_ct.hdr
 	check_results parameters aligned.img
 	;;
     symplx_Default)
-	run symplx --sampling 1 --levels 4 --accuracy 0.1 --write-xform ${tmpdir}/xform --sinc --write-subtract ${tmpdir}/subtract.hdr -o ${tmpdir}/parameters cad001_ct.hdr
-	check_results parameters xform subtract.img
+	run symplx --sampling 1 --levels 4 --accuracy 0.1 --write-xform ${tmpdir}/xform --sinc --write-subtract ${tmpdir}/subtract.hdr --write-marked ${tmpdir}/marked.nii --write-mirror ${tmpdir}/mirror.nii -o ${tmpdir}/parameters cad001_ct.hdr
+	check_results parameters xform subtract.img marked.nii mirror.nii
 	;;
     symplx_Thresh)
 	run symplx --sampling 1 --levels 4 --accuracy 0.1 --min-value -224 --max-value 176 --cubic --write-aligned ${tmpdir}/aligned.hdr -o ${tmpdir}/parameters cad001_ct.hdr
@@ -1765,8 +1879,8 @@ case ${RUNTEST} in
 	check_results registration
 	;;
     warpxSingleLevel)
-	run warpx --fast --max-stepsize 8 --grid-spacing 160 --min-stepsize 1 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list
-	check_results registration
+	run warpx --fast --max-stepsize 8 --grid-spacing 160 --min-stepsize 1 --no-adaptive-fix -o ${tmpdir} --write-itk-xform ${tmpdir}/xform.tfm vol001_mr_t0t1.list
+	check_results registration xform.tfm
 	;;
     warpxSingleLevelExact)
 	run warpx --fast --max-stepsize 8 --grid-spacing 180 --exact-spacing --min-stepsize 1 --sampling 3 --no-adaptive-fix -o ${tmpdir} vol001_mr_t0t1.list

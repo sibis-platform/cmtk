@@ -81,6 +81,7 @@ SET(testList ${testList}
   describeMR2
   describeMR3
   describeMR4
+  describeHuman
   describeMRBiorad
   describeMRBioradGz
   describeNiftiDetached348)
@@ -99,6 +100,7 @@ SET(testList ${testList}
 # Tests for "groupwise_init" tool
 SET(testList ${testList} 
   groupwise_initCentersOfMass 
+  groupwise_initCentersOfMassScale
   groupwise_initCentersOfMassTemplate)
 
 # ==========================================
@@ -174,7 +176,11 @@ IF(NOT CMTK_USE_MPI)
   # ==========================================
   # Tests for "convertx" tool
   SET(testList ${testList} 
+    convertxType
     convertxBinarize
+    convertxPruneHighLow
+    convertxPruneHigh
+    convertxPruneLow
     convertxBoundaryMap
     convertxBoundaryMapMultiValue
     convertxConnectedComponents
@@ -209,7 +215,10 @@ IF(NOT CMTK_USE_MPI)
     convertxThirdMomentFilter
     convertxStandardDeviationFilter
     convertxSmoothnessFilter
+    convertxMedialSkeletonFilter1D
+    convertxMedialSkeletonFilter2D
     convertxNiftiToAnalyze
+    convertxNiftiToMetaImage
     convertxAnalyzeToNifti
     convertxAnalyzeToNiftiRAS
     convertxNiftiDetachedToNifti
@@ -234,7 +243,10 @@ IF(NOT CMTK_USE_MPI)
   # ==========================================
   # Tests for "dcm2image" tool
   IF(CMTK_USE_DCMTK)
-    SET(testList ${testList} dcm2image dcm2imageZ)
+    SET(testList ${testList} 
+      dcm2image 
+      dcm2imageSubs
+      dcm2imageZ)
 
     IF(CMTK_BUILD_NRRD)
       SET(testList ${testList} dcm2imageNrrd)
@@ -277,20 +289,31 @@ IF(NOT CMTK_USE_MPI)
   # ==========================================
   # Tests for "imagemath" tool
   SET(testList ${testList} 
+    imagemathAbsPop
+    imagemathSqrSqrt
+    imagemathLogExp
+    imagemathDupAddMulDiv
+    imagemathThreshAboveBelow
     imagemathAverage 
+    imagemathVariance
     imagemathMaskAverage 
     imagemathXor
     imagemathDupFillMaxValue
     imagemathAnd
     imagemathContractLabels
+    imagemathMaxIndex
+    imagemathMaxValue
     imagemathStackEntropyLabels
     imagemathVote
+    imagemathProduct
     imagemathSTAPLE
     imagemathMultiClassSTAPLE 
     imagemathCombinePCA
     imagemathT2
+    imagemathAtan2
     imagemathLogOddsAdd
     imagemathLogOddsAdd2
+    imagemathMatchMeanSDev
     imagemathMatchHistograms 
     imagemathMatchHistogramsPadding
     imagemathMatchHistogramsPadding2
@@ -356,7 +379,7 @@ IF(NOT CMTK_USE_MPI)
     # ==========================================
     # Tests for "mcwarp" tool
     SET(testList ${testList} 
-      mcwarp1 mcwarp2 mcwarp3)
+      mcwarp1 mcwarp2 mcwarp3 mcwarp4 mcwarp5 mcwarp6)
 
   ENDIF(HAVE_STL_HASH_MAP)
 
@@ -474,6 +497,7 @@ IF(NOT CMTK_USE_MPI)
     registrationxWithInitial
     registrationxWithInitialInverse
     registrationxAutoLevelsRat4
+    registrationxAutoLevelsRat4Symmetric
     registrationxAutoLevelsRat4NONE
     registrationxAutoLevelsRat4FOV
     registrationxAutoLevelsRat4COM
@@ -713,8 +737,7 @@ IF(NOT CMTK_USE_MPI)
 
   IF(HAVE_STL_HASH_MAP)
     SET_TESTS_PROPERTIES(mcaffine2 PROPERTIES TIMEOUT 1800)
-    SET_TESTS_PROPERTIES(mcwarp1 PROPERTIES TIMEOUT 1800)
-    SET_TESTS_PROPERTIES(mcwarp2 PROPERTIES TIMEOUT 1800)
+    SET_TESTS_PROPERTIES(mcwarp1 mcwarp2 mcwarp3 mcwarp4 mcwarp5 mcwarp6 PROPERTIES TIMEOUT 1800)
   ENDIF(HAVE_STL_HASH_MAP)
 
   SET_TESTS_PROPERTIES(mrbiasAddMulMask PROPERTIES TIMEOUT 3600)

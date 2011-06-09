@@ -76,7 +76,7 @@
 #endif
 
 const char* OutPathPattern = "%03d.nii";
-const char* SearchRootDir = ".";
+std::vector<std::string> SearchRootDirVector;
 
 std::ofstream cnull( "/dev/null" );
 
@@ -153,8 +153,21 @@ public:
   {
     return lhs->InstanceNumber < rhs->InstanceNumber;
   }
+
+  void Print() const;
 };
 
+void
+ImageFileDCM::Print() const
+{
+  cmtk::DebugOutput( 1 ) << "  File Name = [" << this->fpath << "/" << this->fname << "]\n";
+  cmtk::DebugOutput( 1 ) << "  SeriesID =    [" << this->SeriesUID << "]\n";
+  cmtk::DebugOutput( 1 ) << "  StudyID =       [" << this->StudyUID << "]\n";
+  cmtk::DebugOutput( 1 ) << "  EchoTime =        [" << this->EchoTime << "]\n";
+  cmtk::DebugOutput( 1 ) << "  RepetitionTime =    [" << this->RepetitionTime << "]\n";
+  cmtk::DebugOutput( 1 ) << "  AcquisitionNumber =   [" << this->AcquisitionNumber << "]\n";
+}
+  
 bool
 ImageFileDCM::Match( const ImageFileDCM& other ) const
 {
@@ -215,7 +228,7 @@ ImageFileDCM::ImageFileDCM( const char* filename )
   
   if ( !status.good() ) 
     {
-    std::cerr << "Error: cannot read DICOM file " << filename << " (" << status.text() << ")" << std::endl;
+    cmtk::StdErr << "Error: cannot read DICOM file " << filename << " (" << status.text() << ")\n";
     throw (0);
     }
   
@@ -390,11 +403,8 @@ inline std::string &
 replacein(std::string &s, const std::string &sub, const std::string &other)
 {
   assert(!sub.empty());
-  size_t b = 0;
-  for (;;)
+  for ( size_t b = s.find(sub, 0); b != s.npos; b = s.find(sub, b) )
     {
-    b = s.find(sub, b);
-    if (b == s.npos) break;
     s.replace(b, sub.size(), other);
     b += other.size();
     }
@@ -407,8 +417,8 @@ MakeLegalInPath( const std::string& s )
 {
   std::string result = s;
 
-  replacein( result, " ", "_" );      
-  replacein( result, ":", "_" );  
+  result = replacein( result, " ", "_" );      
+  result = replacein( result, ":", "_" );  
 
   return result;
 }
@@ -444,7 +454,19 @@ VolumeList::WriteToArchive()
 
   if ( cntSingleImages )
     {
-    cmtk::StdErr << "WARNING: " << cntSingleImages << " single image(s) could not be assigned to multi-image stacks\n";
+    cmtk::StdErr << "WARNING: " << cntSingleImages << " single image(s) could not be assigned to multi-image stacks.\n";
+
+    cmtk::DebugOutput( 1 ) << "\n====================================================\n";
+    cmtk::DebugOutput( 1 ) << "WARNING: " << cntSingleImages << " single image(s) could not be assigned to multi-image stacks:\n\n";
+    for ( const_iterator it = begin(); it != end(); ++it ) 
+      {
+      if ( (*it)->size() == 1 )
+	{
+	(*(*it))[0]->Print();
+	cmtk::DebugOutput( 1 ) << "\n";
+	}
+      }
+    cmtk::DebugOutput( 1 ) << "\n====================================================\n";
     }
   
   for ( std::map< std::string,std::vector<const VolumeDCM*> >::const_iterator it = pathToVolumeMap.begin(); it != pathToVolumeMap.end(); ++it )
@@ -518,7 +540,7 @@ VolumeList::AddImageFileDCM( ImageFileDCM *const newImage )
 }
 
 int
-traverse_directory( VolumeList& studylist, const char *path, const char *wildcard )
+traverse_directory( VolumeList& studylist, const std::string& path, const char *wildcard )
 {
   char fullname[PATH_MAX];
 
@@ -527,11 +549,11 @@ traverse_directory( VolumeList& studylist, const char *path, const char *wildcar
 #ifdef _MSC_VER
   WIN32_FIND_DATA fData;
   char pattern[PATH_MAX];
-  snprintf( pattern, sizeof( pattern ), "%s\\%s", path, wildcard );
+  snprintf( pattern, sizeof( pattern ), "%s\\%s", path.c_str(), wildcard );
   HANDLE hFind = FindFirstFile( pattern, &fData);
   do
     {
-    snprintf( fullname, sizeof( fullname ), "%s\\%s", path, fData.cFileName );
+    snprintf( fullname, sizeof( fullname ), "%s\\%s", path.c_str(), fData.cFileName );
     if ( fData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
       {
       if ( Recursive && (fData.cFileName[0] != '.') )
@@ -554,14 +576,14 @@ traverse_directory( VolumeList& studylist, const char *path, const char *wildcar
     }
   while (FindNextFile(hFind, &fData) != 0);
 #else    
-  DIR *dir_pointer = opendir ( path );
+  DIR *dir_pointer = opendir ( path.c_str() );
   if ( dir_pointer != NULL ) 
     {
     struct dirent *entry_pointer;
 
     while ( (entry_pointer = readdir(dir_pointer)) ) 
       {
-      strcat( strcat( strcpy( fullname, path ), "/"), entry_pointer->d_name );
+      strcat( strcat( strcpy( fullname, path.c_str() ), "/"), entry_pointer->d_name );
       struct stat entry_status;
       if ( !stat(fullname, &entry_status) ) 
 	{
@@ -577,8 +599,7 @@ traverse_directory( VolumeList& studylist, const char *path, const char *wildcar
 	    try
 	      {
 	      fileList.push_back( new ImageFileDCM( fullname ) );
-	      cmtk::StdErr << "\r" << progress_chars[ ++progress % 4 ];
-	      cmtk::StdErr.flush();
+	      (cmtk::StdErr << "\r" << progress_chars[ ++progress % 4 ]).flush();
 	      }
 	    catch ( ... )
 	      {
@@ -616,7 +637,7 @@ traverse_directory( VolumeList& studylist, const char *path, const char *wildcar
       }
     }
 
-  std::cout << "\r";
+  cmtk::StdErr << "\r";
   return 0;
 }
 
@@ -641,7 +662,7 @@ doMain ( const int argc, const char *argv[] )
     else
 #endif
       {
-      std::cerr << "Data dictionary not avaliable. Please set DCMDICTPATH variable as path to dicom.dic file.\n";
+      cmtk::StdErr << "Data dictionary not avaliable. Please set DCMDICTPATH variable as path to dicom.dic file.\n";
       throw cmtk::ExitException( 1 );
       }
     }
@@ -651,38 +672,39 @@ doMain ( const int argc, const char *argv[] )
     cmtk::CommandLine cl;
     cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "DICOM to Image" );
     cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "Combine sets of DICOM slices to 3D image stacks" );
-    cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] directory" );
 
     typedef cmtk::CommandLine::Key Key;
     cl.BeginGroup( "Input", "Input Options");
     cl.AddSwitch( Key( 'r', "recurse" ), &Recursive, true, "Recurse into directories" );
-    cl.AddSwitch( Key( "ge-extensions" ), &WithExtensionsGE, true, "Enable GE extensions (e.g., detect image type magnitude vs. complex)" );
+    cl.AddSwitch( Key( "ge-extensions" ), &WithExtensionsGE, true, "Enable GE extensions (e.g., detect image type magnitude vs. complex)" )->SetProperties( cmtk::CommandLine::PROPS_ADVANCED );
     cl.EndGroup();
 
     cl.BeginGroup( "Output", "Output Options");
-    cl.AddOption( Key( 'O', "out-pattern" ), &OutPathPattern, "Output image path pattern (using printf substitutions)" );
+    cl.AddOption( Key( 'O', "out-pattern" ), &OutPathPattern, "Output image path pattern. Use the following substitutions: "
+		  "printf-style %d variante (image number); "
+		  "%n (image number with automatic number of digits); "
+		  "%N (like %n, but with a hyphen '-' before number if there is more than one image); "
+		  "%D (DICOM SeriesDescription); "
+		  "%R (DICOM RepetitionTime - MRI only)"
+		  "%E (DICOM EchoTime - MRI only)"
+		  "%T (GE RawDataType - vendor-specific, MRI only)" );
     cl.EndGroup();
 
-    cl.BeginGroup( "Sorting", "Sorting Options");
+    cl.BeginGroup( "Sorting", "Sorting Options")->SetProperties( cmtk::CommandLine::PROPS_ADVANCED );
     cl.AddSwitch( Key( "no-sort" ), &SortFiles, 0, "Do NOT sort files by file name (determines order when resolving spatial collisions)" );
     cl.AddSwitch( Key( "sort-name" ), &SortFiles, 1, "Sort files lexicographically by file name." );
     cl.AddSwitch( Key( "sort-instance" ), &SortFiles, 2, "Sort files by image instance number. Use this when file names are different lengths, etc." );
     cl.EndGroup();
 
-    cl.BeginGroup( "Stacking", "Stacking Options");
+    cl.BeginGroup( "Stacking", "Stacking Options")->SetProperties( cmtk::CommandLine::PROPS_ADVANCED );
     cl.AddSwitch( Key( "ignore-acq-number" ), &IgnoreAcquisitionNumber, true, "Ignore 'AcquisitionNumber' tag for image grouping, i.e., do not separate stacks based on this tag." );
     cl.AddSwitch( Key( "no-orientation-check" ), &DisableOrientationCheck, true, "Disable checking of image orientations (to avoid rounding issues)" );
     cl.AddOption( Key( "tolerance" ), &Tolerance, "Tolerance for floating-point comparisons (must be >= 0; 0 = exact matches only; default: 1e-5)" );
     cl.EndGroup();
 
-    if ( ! cl.Parse( argc, const_cast<const char**>( argv ) ) )
-      return 1;
-
-    const char* next = cl.GetNext();
-    if ( next )
-      {
-      SearchRootDir = next;
-      }
+    cl.AddParameterVector( &SearchRootDirVector, "SearchDirList", "List of directories to search for DICOM files. Subdirectories are also search if '--recurse' option is used." );
+    
+    cl.Parse( argc, const_cast<const char**>( argv ) );
     }
   catch ( const cmtk::CommandLine::Exception& ex )
     {
@@ -698,8 +720,10 @@ doMain ( const int argc, const char *argv[] )
     }
 
   VolumeList studylist;
-  
-  traverse_directory( studylist, SearchRootDir, "*" );
+  for ( std::vector<std::string>::const_iterator it = SearchRootDirVector.begin(); it != SearchRootDirVector.end(); ++it )
+    {
+    traverse_directory( studylist, *it, "*" );
+    }
   
   studylist.WriteToArchive();
 

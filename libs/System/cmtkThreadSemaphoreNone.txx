@@ -22,11 +22,11 @@
 //  with the Computational Morphometry Toolkit.  If not, see
 //  <http://www.gnu.org/licenses/>.
 //
-//  $Revision$
+//  $Revision: 3056 $
 //
-//  $LastChangedDate$
+//  $LastChangedDate: 2011-03-28 11:24:31 -0700 (Mon, 28 Mar 2011) $
 //
-//  $LastChangedBy$
+//  $LastChangedBy: torstenrohlfing $
 //
 */
 
