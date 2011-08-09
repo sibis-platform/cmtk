@@ -52,60 +52,28 @@ Wrappers
 {
 
 /// Log function.
-double
-Log( const double x )
-{
-  return log( x );
-}
+double Log( const double x );
 
 /// Exponential function.
-double
-Exp( const double x )
-{
-  return exp( x );
-}
+double Exp( const double x );
 
 /// Square root function.
-double
-Sqrt( const double x )
-{
-  return sqrt( x );
-}
+double Sqrt( const double x );
 
 /// Abs function.
-double
-Abs( const double x )
-{
-  return fabs( x );
-}
+double Abs( const double x );
 
-double
-Trunc( const double x )
-{
-#ifdef _MSC_VER
-  return static_cast<double>( static_cast<long int>( x ) );
-#else
-  return trunc( x );
-#endif
-}
+/// Trunc function.
+double Trunc( const double x );
 
 /// Square function.
-double Square( const double x )
-{
-  return x*x; 
-}
+double Square( const double x );
 
 /// Logit function.
-double Logit( const double x )
-{
-  return log(x / (1.0-x)); 
-}
+double Logit( const double x );
 
 /// Logistic function.
-double Logistic( const double x )
-{
-  return 1.0/(1.0+exp(-x));
-}
+double Logistic( const double x );
 
 } // namespace Wrappers
 
