@@ -50,7 +50,7 @@ cmtk
 //@{
 
 /** Segmentation combination by locally-weighted label voting.
- *\attention All labels must be between 0 and 255.
+ *\attention All labels must be representable as unsigned, short integers between 0 and 65535.
  */
 class LabelCombinationLocalVoting
 {
@@ -73,12 +73,9 @@ public:
   /// Get resulting combined segmentation.
   TypedArray::SmartPtr GetResult() const;
   
-private:
+protected:
   /// Target image region type.
   typedef UniformVolume::RegionType TargetRegionType;
-
-  /// Compute result for a region.
-  void ComputeResultForRegion( const Self::TargetRegionType& region, TypedArray& result ) const;
 
   /// The target image.
   UniformVolume::SmartConstPtr m_TargetImage;
@@ -91,6 +88,10 @@ private:
 
   /// Image patch radius in pixels (x,y,z).
   UniformVolume::IndexType m_PatchRadius;
+
+private:
+  /// Compute result for a region.
+  void ComputeResultForRegion( const Self::TargetRegionType& region, TypedArray& result ) const;
 };
 
 } // namespace cmtk
