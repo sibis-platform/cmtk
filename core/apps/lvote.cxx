@@ -42,7 +42,6 @@
 #include <string>
 
 #include <Unstable/cmtkLabelCombinationLocalVoting.h>
-#include <Unstable/cmtkLabelCombinationLocalShapeBasedAveraging.h>
 
 int
 doMain
@@ -51,7 +50,6 @@ doMain
   const char* targetImagePath = NULL;
   std::vector<std::string> atlasImagesLabels;
 
-  bool useShapeBasedAveraging = false;
   bool detectOutliers = false;
   size_t patchRadius = 5;
 
@@ -64,7 +62,7 @@ doMain
     {
     cmtk::CommandLine cl;
     cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "Local voting." );
-    cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "This tool combines multiple segmentations fro co-registered and reformatted atlases." );
+    cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "This tool combines multiple segmentations fro co-registered and reformatted atlases using locally-weighted voting." );
     cl.SetProgramInfo( cmtk::CommandLine::PRG_SYNTX, "[options] targetImage atlasIntensity1 atlasLabels1 [atlasIntensity2 atlasLabels2 [...]]" );
 
     typedef cmtk::CommandLine::Key Key;
@@ -74,8 +72,6 @@ doMain
     cl.EndGroup();
 
     cl.AddOption( Key( "patch-radius" ), &patchRadius, "Radius of image patch (in pixels) used for local similarity computation." );
-    cl.AddSwitch( Key( "use-sba" ), &useShapeBasedAveraging, true, "Use shape-based averaging of Euclidean distance maps instead of voting (BINARY segmentations only!)." );
-    cl.AddSwitch( Key( "detect-outliers" ), &detectOutliers, true, "Detect and exclude outliers in the Shape Based Averaging procedure." );
 
     cl.AddOption( Key( 'o', "output" ), &outputImagePath, "File system path for the output image." );
 
@@ -102,51 +98,35 @@ doMain
 
   cmtk::UniformVolume::SmartPtr targetImage = cmtk::VolumeIO::Read( targetImagePath );
   
-  if ( useShapeBasedAveraging )
+  cmtk::LabelCombinationLocalVoting lvote( targetImage );
+  lvote.SetPatchRadius( patchRadius );
+  
+  for ( size_t atlasIdx = 0; atlasIdx < atlasImagesLabels.size(); atlasIdx += 2 )
     {
-    cmtk::LabelCombinationLocalShapeBasedAveraging lvote( targetImage );
-    lvote.SetPatchRadius( patchRadius );
-    lvote.SetDetectOutliers( detectOutliers );
-    
-    for ( size_t atlasIdx = 0; atlasIdx < atlasImagesLabels.size(); atlasIdx += 2 )
+    cmtk::UniformVolume::SmartPtr atlasImage = cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx].c_str() );
+    if ( !atlasImage )
       {
-      cmtk::UniformVolume::SmartPtr atlasImage = cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx].c_str() );
-      if ( !atlasImage )
-	{
-	cmtk::StdErr << "ERROR: could not read atlas intensity image " << atlasImagesLabels[atlasIdx] << "\n";
-	throw cmtk::ExitException( 1 );
-	}
-
-      cmtk::UniformVolume::SmartPtr atlasLabels = cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx+1].c_str() );
-      if ( !atlasLabels )
-	{
-	cmtk::StdErr << "ERROR: could not read atlas label image " << atlasImagesLabels[atlasIdx+1] << "\n";
-	throw cmtk::ExitException( 1 );
-	}      
-      
-      if ( paddingFlag )
-	{
-	atlasImage->GetData()->SetPaddingValue( paddingValue );
-	}
-      
-      lvote.AddAtlas( atlasImage, atlasLabels );
+      cmtk::StdErr << "ERROR: could not read atlas intensity image " << atlasImagesLabels[atlasIdx] << "\n";
+      throw cmtk::ExitException( 1 );
       }
     
-    targetImage->SetData( lvote.GetResult() );
-    }
-  else
-    {
-    cmtk::LabelCombinationLocalVoting lvote( targetImage );
-    lvote.SetPatchRadius( patchRadius );
-    
-    for ( size_t atlasIdx = 0; atlasIdx < atlasImagesLabels.size(); atlasIdx += 2 )
+    cmtk::UniformVolume::SmartPtr atlasLabels = cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx+1].c_str() );
+    if ( !atlasLabels )
       {
-      lvote.AddAtlas( cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx].c_str() ), cmtk::VolumeIO::Read( atlasImagesLabels[atlasIdx+1].c_str() ) );
+      cmtk::StdErr << "ERROR: could not read atlas label image " << atlasImagesLabels[atlasIdx+1] << "\n";
+      throw cmtk::ExitException( 1 );
+      }      
+    
+    if ( paddingFlag )
+      {
+      atlasImage->GetData()->SetPaddingValue( paddingValue );
       }
     
-    targetImage->SetData( lvote.GetResult() );
+    lvote.AddAtlas( atlasImage, atlasLabels );
     }
-
+  
+  targetImage->SetData( lvote.GetResult() );
+  
   if ( outputImagePath )
     {
     cmtk::VolumeIO::Write( *targetImage, outputImagePath );
