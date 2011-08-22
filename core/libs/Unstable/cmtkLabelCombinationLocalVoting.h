@@ -35,6 +35,8 @@
 
 #include <cmtkconfig.h>
 
+#include <Unstable/cmtkLabelCombinationLocalWeighting.h>
+
 #include <System/cmtkSmartPtr.h>
 #include <System/cmtkSmartConstPtr.h>
 
@@ -53,41 +55,27 @@ cmtk
  *\attention All labels must be representable as unsigned, short integers between 0 and 65535.
  */
 class LabelCombinationLocalVoting
+  : public LabelCombinationLocalWeighting
 {
 public:
   /// This class.
   typedef LabelCombinationLocalVoting Self;
 
+  /// Parent class.
+  typedef LabelCombinationLocalWeighting Superclass;
+
   /// Constructor: compute label combination.
-  LabelCombinationLocalVoting( const UniformVolume::SmartConstPtr targetImage ) : m_TargetImage( targetImage ) {}
+  LabelCombinationLocalVoting( const UniformVolume::SmartConstPtr targetImage ) : Superclass( targetImage ) {}
   
   /// Add an atlas (pair of reformatted, target-matched intensity image and label map).
   void AddAtlas( const UniformVolume::SmartConstPtr image, const UniformVolume::SmartConstPtr atlas );
 
-  /// Set patch radius.
-  void SetPatchRadius( const size_t radius )
-  {
-    this->m_PatchRadius = UniformVolume::IndexType( UniformVolume::IndexType::Init(radius ) );
-  }
-
   /// Get resulting combined segmentation.
-  TypedArray::SmartPtr GetResult() const;
+  virtual TypedArray::SmartPtr GetResult() const;
   
 protected:
-  /// Target image region type.
-  typedef UniformVolume::RegionType TargetRegionType;
-
-  /// The target image.
-  UniformVolume::SmartConstPtr m_TargetImage;
-  
-  /// Vector of target-matched atlas images.
-  std::vector<UniformVolume::SmartConstPtr> m_AtlasImages;
-
   /// Vector of target-matched atlas label maps.
   std::vector<UniformVolume::SmartConstPtr> m_AtlasLabels;
-
-  /// Image patch radius in pixels (x,y,z).
-  UniformVolume::IndexType m_PatchRadius;
 
 private:
   /// Compute result for a region.
