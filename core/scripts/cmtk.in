@@ -1,0 +1,50 @@
+#!/bin/bash
+
+##
+##  Copyright 2011 Yaroslav Halchenko 
+##
+##  Copyright 2011 SRI International
+##
+##  This file is part of the Computational Morphometry Toolkit.
+##
+##  http://www.nitrc.org/projects/cmtk/
+##
+##  The Computational Morphometry Toolkit is free software: you can
+##  redistribute it and/or modify it under the terms of the GNU General Public
+##  License as published by the Free Software Foundation, either version 3 of
+##  the License, or (at your option) any later version.
+##
+##  The Computational Morphometry Toolkit is distributed in the hope that it
+##  will be useful, but WITHOUT ANY WARRANTY; without even the implied
+##  warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+##  GNU General Public License for more details.
+##
+##  You should have received a copy of the GNU General Public License along
+##  with the Computational Morphometry Toolkit.  If not, see
+##  <http://www.gnu.org/licenses/>.
+##
+##  $Revision: 3440 $
+##
+##  $LastChangedDate: 2011-10-07 08:30:43 -0700 (Fri, 07 Oct 2011) $
+##
+##  $LastChangedBy: torstenrohlfing $
+##
+
+CMTK_BIN_DIR=@CMTK_BINARY_DIR_CONFIG@
+CMTK_LIB_DIR=@CMTK_LIBRARY_DIR_CONFIG@
+
+# TODO: check if nothing or just --help -- then spit out global manpage
+CMD=${CMTK_BIN_DIR}/CMTK/$1
+shift
+
+if [ "${LD_LIBRARY_PATH}" != "" ]; then
+    export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${CMTK_LIB_DIR}
+else
+    export LD_LIBRARY_PATH=${CMTK_LIB_DIR}
+fi
+
+if echo "$@" | grep -q -e --help; then
+    man <( ${CMD} --man)
+else
+    ${CMD} "$@"
+fi
