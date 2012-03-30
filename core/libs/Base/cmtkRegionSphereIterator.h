@@ -72,7 +72,7 @@ public:
   /// Smart pointer-to-const to this class.
   typedef SmartConstPointer<Self> SmartConstPtr;
 
-private:
+protected:
   /// Internal index list type.
   typedef std::list<typename Self::IndexType> IndexListType;
 
@@ -133,7 +133,7 @@ public:
     return it != this->m_IndexListIterator;
   }
   
-private:
+protected:
   /// Pre-computed list of grid indexes on the sphere.
   typename Self::IndexListType m_IndexList;
 
@@ -141,18 +141,24 @@ private:
   typename Self::IndexListType::const_iterator m_IndexListIterator;
 
   /// Recursively populate the list of indexes.
-  void Populate( const typename Self::IndexType& radius /*!< Sphere radius in index steps by dimension.*/, const typename Self::IndexType& center /*!< Sphere center. */, const size_t dim /*!< Next dimension. */, 
-		 const double remainSquare /*!< Remaining proportion of total squared sphere radius. */)
+  virtual void Populate( const typename Self::IndexType& radius /*!< Sphere radius in index steps by dimension.*/, const typename Self::IndexType& center /*!< Sphere center. */, const size_t dim /*!< Next dimension. */, 
+			 const double remainSquare /*!< Remaining proportion of total squared sphere radius. */)
   {
-    if ( dim < Self::Dimension )
+    if ( remainSquare >= 0 )
       {
       typename Self::IndexType index = center;
       const int radiusThisDimension = static_cast<int>( sqrt( remainSquare ) * radius[dim] );
-      for ( int r = -radiusThisDimension; r <= radiusThisDimension; ++r )
+      if ( dim < Self::Dimension )
 	{
-	index[dim] = center[dim]-r;
-	this->m_IndexList.push_back( index );
-	this->Populate( radius, index, dim+1, remainSquare - MathUtil::Square(1.0 * r / radius[dim] ) );
+	for ( int r = -radiusThisDimension; r <= radiusThisDimension; ++r )
+	  {
+	  index[dim] = center[dim]+r;
+	  this->Populate( radius, index, dim+1, remainSquare - MathUtil::Square(1.0 * r / radius[dim] ) );
+	  }
+	}
+      else
+	{
+	this->m_IndexList.push_back( center );
 	}
       }
   }
