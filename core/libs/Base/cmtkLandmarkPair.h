@@ -65,6 +65,12 @@ public:
       m_TargetLocation( target )
   {}
 
+  /// Constructor.
+  LandmarkPair( const std::string& name, const Self::SpaceVectorType& source, const Self::SpaceVectorType& target )
+    : Landmark( name, source ),
+      m_TargetLocation( target )
+  {}
+
   /// Coordinates of this landmark.
   Self::SpaceVectorType m_TargetLocation;
 };
