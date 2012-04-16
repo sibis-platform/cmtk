@@ -28,6 +28,9 @@
 //
 */
 
+#ifndef __cmtkSphereDetectionBipolarMatchedFilterFFT_h_included_
+#define __cmtkSphereDetectionBipolarMatchedFilterFFT_h_included_
+
 #include <cmtkconfig.h>
 
 #include <Base/cmtkUniformVolume.h>
@@ -92,3 +95,5 @@ private:
 };
 
 } // namespace cmtk
+
+#endif // #ifndef __cmtkSphereDetectionBipolarMatchedFilterFFT_h_included_
