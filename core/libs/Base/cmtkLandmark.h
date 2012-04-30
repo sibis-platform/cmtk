@@ -64,7 +64,7 @@ public:
   Landmark() {};
 
   /// Explicit constructor.
-  Landmark( const std::string& name, const Self::SpaceVectorType& location );
+  Landmark( const std::string& name /*!< Name of this landmark */, const Self::SpaceVectorType& location /*!< Location of this landmark */ );
 
   /// Name of this landmark.
   std::string m_Name;
