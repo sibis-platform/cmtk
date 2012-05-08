@@ -3,6 +3,14 @@ The Computational Morphometry Toolkit
 ==========================================================================
 
 
+Release Notes -- CMTK 2.2.1
+===========================
+
+This is a service release that fixes a single bug - CMTK 2.2.0 installed (and
+packaged) the entire source code tree, rather than just the Licenses/
+directory as intended. This problem has been fixed.
+
+
 Release Notes -- CMTK 2.2.0
 ===========================
 
