@@ -37,8 +37,6 @@
 #include <System/cmtkProgress.h>
 
 #include <Base/cmtkSplineWarpXform.h>
-#include <Base/cmtkDeformationField.h>
-#include <Base/cmtkFitAffineToXformList.h>
 #include <Base/cmtkFitSplineWarpToXformList.h>
 
 #include <IO/cmtkVolumeIO.h>
@@ -63,7 +61,7 @@ doMain ( const int argc, const char *argv[] )
   try
     {
     cmtk::CommandLine cl;
-    cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "Fit Single Transformation to Concatenated List" );
+    cl.SetProgramInfo( cmtk::CommandLine::PRG_TITLE, "Fit Single B-Spline Transformation to Concatenated Transformation List" );
     cl.SetProgramInfo( cmtk::CommandLine::PRG_DESCR, "Fit a parametric nonrigid transformation (B-spline free-form deformation) to a list of concatenated, optionally inverted, transformations." );
     
     typedef cmtk::CommandLine::Key Key;
