@@ -17,7 +17,7 @@
 	</dwi>
 </mr>
 <stack>
-	<dcmFileDirectory>mr-dwi-ge/</dcmFileDirectory>
+	<dcmFileDirectory>mr-dwi-ge</dcmFileDirectory>
 	<dicom:StudyInstanceUID></dicom:StudyInstanceUID>
 	<dicom:SeriesInstanceUID></dicom:SeriesInstanceUID>
 	<dicom:FrameOfReferenceUID>1.2.840.113619.2.207.6945.567572.31893.1324511312.805</dicom:FrameOfReferenceUID>
