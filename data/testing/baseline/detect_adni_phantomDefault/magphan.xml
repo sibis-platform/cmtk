@@ -5,7 +5,7 @@
 <cnr>15.522731 43.722179 37.260305 32.906366</cnr>
 <scale>0.999950 1.009641 0.996718</scale>
 <nonlinear>0.379241 0.447851 0.248359</nonlinear>
-<landmarkList coordinates="physical" space="RAS">
+<landmarkList coordinates="physical" space="RAS" count="165">
 	<landmark>
 		<name>SNR</name>
 		<expected>-2.079426 29.680737 -4.654028</expected>
