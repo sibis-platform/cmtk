@@ -53,7 +53,7 @@ public:
   ImageOperationErodeDilate( const int iterations ) : m_Iterations( iterations ) {}
   
   /// Apply this operation to an image in place.
-  virtual cmtk::UniformVolume::SmartPtr  Apply( cmtk::UniformVolume::SmartPtr& volume )
+  virtual cmtk::UniformVolume::SmartPtr Apply( cmtk::UniformVolume::SmartPtr& volume )
   {
     if ( this->m_Iterations < 0 )
       {
