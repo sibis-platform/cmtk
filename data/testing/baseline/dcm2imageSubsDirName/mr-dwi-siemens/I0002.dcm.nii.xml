@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device>
+	<dicom:Manufacturer>SIEMENS</dicom:Manufacturer>
+	<dicom:ManufacturerModel>TrioTim</dicom:ManufacturerModel>
+	<dicom:StationName>MRC35216</dicom:StationName>
+	<dicom:DeviceSerialNumber>35216</dicom:DeviceSerialNumber>
+</device>
+<mr>
+	<dicom:RepetitionTime>7800.000000</dicom:RepetitionTime>
+	<dicom:EchoTime>87.000000</dicom:EchoTime>
+	<dicom:InversionTime>0.000000</dicom:InversionTime>
+	<dicom:ImagingFrequency>123.260136</dicom:ImagingFrequency>
+	<DwellTime>0.000323</DwellTime>
+	<dicom:SequenceName>*ep_b0</dicom:SequenceName>
+	<type>magnitude</type>
+	<dwi>
+		<bValue>0</bValue>
+		<bVector coordinateSpace="LPS">0.000000 0.000000 0.000000</bVector>
+		<bVectorImage imageOrientation="LPS">0.000000 0.000000 0.000000</bVectorImage>
+		<bVectorStandard imageOrientation="RAS">0.000000 0.000000 0.000000</bVectorStandard>
+	</dwi>
+</mr>
+<stack>
+	<dcmFileDirectory>mr-dwi-siemens</dcmFileDirectory>
+	<dicom:StudyInstanceUID></dicom:StudyInstanceUID>
+	<dicom:SeriesInstanceUID></dicom:SeriesInstanceUID>
+	<dicom:FrameOfReferenceUID>1.3.12.2.1107.5.2.32.35216.1.20120221181656968.0.0.0</dicom:FrameOfReferenceUID>
+	<dicom:ImageOrientationPatient>1\0\0\0\1\0</dicom:ImageOrientationPatient>
+	<image>
+		<dcmFile>I0002.dcm</dcmFile>
+		<dicom:AcquisitionTime>184813.872500</dicom:AcquisitionTime>
+		<dicom:ImagePositionPatient>-1082.9055690765\-1094.5278453827\-77.094429016113</dicom:ImagePositionPatient>
+	</image>
+</stack>
+
